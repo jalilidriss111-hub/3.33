@@ -1,0 +1,1 @@
+{"name":"n0333","version":"1.0.0","scripts":{"build":"rm -rf www && mkdir www && cp -r index.html css src assets lib www/ 2>/dev/null || true"}}
