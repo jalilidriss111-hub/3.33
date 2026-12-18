@@ -1,1 +1,12 @@
-{"name":"n0333","version":"1.0.0","scripts":{"build":"rm -rf www && mkdir www && cp -r index.html css src assets lib www/ 2>/dev/null || true"}}
+{
+  "name": "n0333",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "build": "rm -rf www && mkdir -p www && for d in index.html css src assets lib; do [ -e \"$d\" ] && cp -r \"$d\" www/; done",
+    "start": "npx serve -s www -l $PORT"
+  },
+  "dependencies": {
+    "serve": "^14.2.4"
+  }
+}
