@@ -16,8 +16,11 @@ export function registerStory(g) {
     await g.assets.preload(['house', 'player', 'phone', 'car_key', 'flashlight'], (p) => { $('#loadBar').style.width = 5 + p * 90 + '%'; });
     await world.ensureHouse(); await g.ensureTV(); player.loadBody(await g.assets.model('player'));
     $('#loading').classList.remove('on');
-    const v = $('#cutVid'); v.src = VIDEO.cinema; v.currentTime = 0; $('#cut').classList.add('on'); try { await v.play(); } catch (e) { /* user gesture already given */ }
-    await fx.fade(0, 0.8); await fsm.until(() => v.ended || (v.duration && v.currentTime >= v.duration - 0.05));
+    const v = $('#cutVid'); $('#cut').classList.add('on'); v.currentTime = 0; let ok = true; try { await v.play(); } catch (e) { ok = false; }
+    if (!ok) { const retry = () => v.play().catch(() => {}); addEventListener('pointerdown', retry, { once: true }); }
+    const t0 = Date.now(); await fx.fade(0, 0.8);
+    // finish when the clip ends; if it can't play (iOS low-power mode etc.) skip after 4s
+    await fsm.until(() => v.ended || (v.duration && v.currentTime >= v.duration - 0.05) || (v.paused && v.currentTime < 0.1 && Date.now() - t0 > 4000));
     audio.play('growl', { channel: 'sfx', vol: 0.5 }); audio.play('cinema_laugh', { channel: 'sfx' }); await W(2.6); await fx.fade(1, 1.2);
     $('#cut').classList.remove('on'); fsm.go('bedroom');
   });

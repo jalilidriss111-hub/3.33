@@ -39,6 +39,7 @@ export class Game {
     $('#bEnd1').onclick = () => this.restart(); $('#bEnd2').onclick = () => this.toMenu();
     this.audio.onUnlock(() => { if (this.fsm.name === 'menu') this.audio.playMenuMusic(); });
     this.audio.loadAll().then(() => { if (this.audio.unlocked && this.fsm.name === 'menu' && !this.audio.menuH) this.audio.playMenuMusic(); });
+    addEventListener('pointerdown', () => { const m = $('#menuVid'); if (m.paused && this.menu.open) m.play().catch(() => {}); });
     this.grain(); registerStory(this); $('#loading').classList.remove('on');
     this.renderer.setAnimationLoop(() => this.tick()); this.toMenu(true);
   }
@@ -88,5 +89,8 @@ export class Game {
   }
   toMenu(first) { this.paused = false; this.pauseMenu.show(null); this.audio.resume(); this.clearRun(); this.setPlaying(false); this.pauseMenu.ctx = 'menu'; this.input.unlock(); this.menu.show(true); this.fsm.go('menu'); if (this.audio.unlocked) this.audio.playMenuMusic(); }
   restart() { this.paused = false; this.pauseMenu.show(null); this.audio.resume(); this.clearRun(); this.startGame(true); }
-  startGame() { this.menu.show(false); this.audio.stopMenuMusic(1); this.fsm.go('cinema'); }
+  startGame() { this.menu.show(false); this.audio.stopMenuMusic(1);
+    const v = $('#cutVid'); v.muted = true; v.src = VIDEO.cinema; const p = v.play(); // prime inside the tap so iOS allows later play()
+    if (p && p.then) p.then(() => { v.pause(); v.currentTime = 0; }).catch(() => {});
+    this.fsm.go('cinema'); }
 }
