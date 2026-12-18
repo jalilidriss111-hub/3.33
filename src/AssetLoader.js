@@ -20,6 +20,7 @@ async function fixMats(g) {
     if (e && !m.map) { if (e.diffuseFactor) m.color.setRGB(e.diffuseFactor[0], e.diffuseFactor[1], e.diffuseFactor[2]);
       if (e.diffuseTexture) tasks.push(p.getDependency('texture', e.diffuseTexture.index).then((t) => { t.colorSpace = THREE.SRGBColorSpace; m.map = t; m.needsUpdate = true; }));
       m.roughness = 1 - (e.glossinessFactor ?? 0.4); m.metalness = 0; }
+    if (m.metalness > 0.2) m.metalness = 0.2;
     if (m.transmission > 0) { m.transmission = 0; m.transparent = true; m.opacity = 0.5; }
   });
   await Promise.all(tasks);

@@ -10,6 +10,7 @@ export class UI {
   toast(k) { this.ts.textContent = t(k); this.ts.classList.add('on'); this.tt = 2; }
   sms(key) { $('#smsFrom').textContent = t('sms_from'); $('#smsBody').textContent = t(key); this.sm.classList.add('on'); this.st = 6; }
   phoneHud() { this.ph.classList.toggle('on'); this.pt = 4; }
+  wakePhone(on) { document.getElementById('wakePhone').classList.toggle('on', on); }
   clock(txt) { const c = $('#clock'); c.textContent = txt || ''; c.classList.toggle('on', !!txt); }
   update(dt) { if (this.tt > 0 && (this.tt -= dt) <= 0) this.ts.classList.remove('on'); if (this.st > 0 && (this.st -= dt) <= 0) this.sm.classList.remove('on'); if (this.pt > 0 && (this.pt -= dt) <= 0) this.ph.classList.remove('on'); }
 }

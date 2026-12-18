@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { EYE_OFFSET } from './config.js';
-const R = 0.26, G = 12, SPEED = 2.5, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const UP = new THREE.Vector3(0, 1, 0), R = 0.26, G = 12, SPEED = 2.5, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // First-person controller: camera sits at player.glb's head-joint socket (head mesh culled by bone weights), capsule-style ray collision.
 export class CameraFPController {
   constructor(camera, settings) {
@@ -25,7 +25,7 @@ export class CameraFPController {
     const clip = gltf.animations.find((c) => /pose/i.test(c.name)) || gltf.animations[0]; // static pose, no anim drift under the camera
     if (clip) { this.mixer = new THREE.AnimationMixer(body); this.mixer.clipAction(clip).play(); this.mixer.update(0); this.mixer.timeScale = 0; }
   }
-  spawn(x, y, z, yaw = 0, pitch = 0) { this.pos.set(x, y, z); this.yaw = yaw; this.pitch = pitch; this.vy = 0; this.lastGround = y; this.vel.set(0, 0, 0); this.smooth = 0; this.eyeDrop = 0; }
+  spawn(x, y, z, yaw = 0, pitch = 0) { this.pos.set(x, y, z); this.yaw = yaw; this.pitch = pitch; this.vy = 0; this.lastGround = y; this.vel.set(0, 0, 0); this.smooth = 0; this.eyeDrop = 0; this.root.rotation.y = yaw; this.pivot.rotation.x = pitch; }
   shake(s) { this.shakeT = s; }
   update(dt, input, world, locked) {
     const l = input.consumeLook(), sens = 0.0022 * this.s.v.sens;
@@ -49,8 +49,8 @@ export class CameraFPController {
     let v = new THREE.Vector3(mx, 0, mz); const L = v.length(); if (L < 1e-6) return;
     for (let pass = 0; pass < 2; pass++) {
       const dir = v.clone().normalize(), len = v.length();
-      for (const h of [0.3, 0.9, 1.5]) { this.o.set(this.pos.x, this.pos.y + h, this.pos.z); const hit = world.hit(this.o, dir, R + len); if (!hit) continue;
-        const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld); n.y = 0; if (n.lengthSq() < 1e-6) continue; n.normalize(); if (n.dot(dir) > 0) n.negate();
+      for (const h of [0.3, 0.9, 1.5]) for (const a of [0, 0.7, -0.7]) { this.o.set(this.pos.x, this.pos.y + h, this.pos.z); const dd = a ? dir.clone().applyAxisAngle(UP, a) : dir; const hit = world.hit(this.o, dd, R + len); if (!hit) continue;
+        const n = hit.face.normal.clone().transformDirection(hit.object.matrixWorld); n.y = 0; if (n.lengthSq() < 1e-6) continue; n.normalize(); if (n.dot(dd) > 0) n.negate();
         v.addScaledVector(n, -Math.min(0, v.dot(n))); if (hit.distance < R) v.addScaledVector(n, R - hit.distance); }
     }
     this.pos.x += v.x; this.pos.z += v.z;

@@ -28,7 +28,7 @@ export class Game {
     this.audio = new AudioUnlockManager(Settings); this.assets = new AssetLoader(); this.input = new InputManager();
     this.fsm = new StateMachine(); this.fx = new SceneTransition(this.fsm); this.ui = new UI(); this.subs = new SubtitleManager();
     this.player = new CameraFPController(this.camera, Settings); this.scene.add(this.player.root); this.world = new World(this); this.interact = new Interactables(this.camera);
-    this.inv = new InventoryInspectSystem(this); this.pauseMenu = new PauseMenu(this); this.menu = new MainMenu(this); this.tv = null;
+    this.inv = new InventoryInspectSystem(this); this.pauseMenu = new PauseMenu(this); this.menu = new MainMenu(this); this.tv = new TVOverlayController(this.world); this.frozen = false;
     this.flash = new THREE.SpotLight(0xfff0d0, 0, 22, 0.5, 0.45, 1.2); this.flash.position.set(0.12, -0.08, 0); this.flash.target.position.set(0, 0, -5); this.camera.add(this.flash, this.flash.target);
     this.player.onJump = () => this.audio.play('jump', { channel: 'sfx' });
     this.applySettings(); addEventListener('resize', () => this.resize()); this.resize();
@@ -52,7 +52,7 @@ export class Game {
     if (!this.paused) {
       this.fsm.update(dt); this.ui.update(dt); this.subs.update(dt);
       if (this.playing) {
-        this.player.update(dt, this.input, this.world, this.locked); const tg = this.interact.update(); this.ui.prompt(tg && tg.label(), this.input.device); document.body.classList.toggle('hot', !!tg);
+        if (!this.frozen) this.player.update(dt, this.input, this.world, this.locked); const tg = this.interact.update(); this.ui.prompt(tg && tg.label(), this.input.device); document.body.classList.toggle('hot', !!tg);
         if (this.input.was('interact') && !this.locked) this.interact.use(); if (this.input.was('torch')) this.inv.toggleFlash();
         this.audio.footsteps(this.player.moving && !this.locked); this.audio.updateListener(this.camera);
         if (this.debug) { const p = this.player.pos; $('#dbg').textContent = `house cm x:${(p.x / S.house).toFixed(0)} z:${(p.z / S.house).toFixed(0)}  world ${p.x.toFixed(1)},${p.y.toFixed(2)},${p.z.toFixed(1)}`; }
@@ -63,7 +63,7 @@ export class Game {
   }
   setPlaying(v) { this.playing = v; this.sceneOn = v; this.input.setEnabled(v && !this.paused); this.ui.show(v); if (!v) { this.ui.prompt(null); this.audio.footsteps(false); } }
   updateFlash() { this.flash.intensity = this.inv.flashOn ? 30 : 0; }
-  async ensureTV() { if (!this.tv) this.tv = new TVOverlayController(this.world); }
+  async ensureTV() {}
   // Audio-timed VO + subtitle; resolves when the line is done.
   async say(n) { const d = this.audio.vo(n); this.subs.show('s' + n, d + 0.4); await this.fsm.wait(d + 0.5); }
   pause() { if (this.paused) return; this.paused = true; this.input.setEnabled(false); this.input.unlock(); this.audio.suspend(); document.querySelectorAll('video').forEach((v) => { if (!v.paused) { v.dataset.wasPlaying = 1; v.pause(); } });
@@ -81,7 +81,7 @@ export class Game {
   }
   async dropItem(id) { const f = new THREE.Vector3(-Math.sin(this.player.yaw), 0, -Math.cos(this.player.yaw)), p = this.player.pos.clone().addScaledVector(f, 0.9); p.y = this.world.settle(p, this.player.pos.y + 1.5); await this.spawnItem(id, p); }
   clearRun() {
-    this.audio.stopAll(); this.subs.clear(); this.fx.hideCard(); this.fx.set(0); this.interact.clear(); this.inv.clear(); this.flags = {}; this.ui.objective(null); this.ui.clock('');
+    this.audio.stopAll(); this.subs.clear(); this.fx.hideCard(); this.fx.set(0); this.interact.clear(); this.inv.clear(); this.flags = {}; this.frozen = false; this.ui.wakePhone(false); this.ui.objective(null); this.ui.clock('');
     $('#end').classList.remove('on'); $('#cut').classList.remove('on'); $('#cutVid').pause();
     if (this.tv) this.tv.off(); this.player.pivot.add(this.camera); this.camera.position.set(0, 0, 0); this.camera.rotation.set(0, 0, 0); this.player.root.visible = true;
     for (const o of this.scene.children.filter((c) => c.userData.prop)) this.scene.remove(o);
@@ -92,5 +92,6 @@ export class Game {
   startGame() { this.menu.show(false); this.audio.stopMenuMusic(1);
     const v = $('#cutVid'); v.muted = true; v.src = VIDEO.cinema; const p = v.play(); // prime inside the tap so iOS allows later play()
     if (p && p.then) p.then(() => { v.pause(); v.currentTime = 0; }).catch(() => {});
+    const tv = this.tv.vid, q = tv.play(); if (q && q.then) q.then(() => { tv.pause(); tv.currentTime = 0; }).catch(() => {});
     this.fsm.go('cinema'); }
 }
