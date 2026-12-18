@@ -1,0 +1,49 @@
+import * as THREE from 'three';
+import { S, C, A } from './config.js';
+// Scenes: house / neighborhood / car, auto-generated ray colliders, lighting moods, props.
+export class World {
+  constructor(game) {
+    this.g = game; this.scene = game.scene; this.assets = game.assets; this.ray = new THREE.Raycaster(); this.cols = []; this.bounds = null; this.lights = []; this.t = 0;
+    this.amb = new THREE.HemisphereLight(0x8899bb, 0x201810, 0.5); this.scene.add(this.amb); this.moon = new THREE.DirectionalLight(0x6677aa, 0); this.scene.add(this.moon);
+    this.house = null; this.city = null; this.car = null; this.props = [];
+  }
+  H(x, y, z) { return new THREE.Vector3(x * S.house, y * S.house, z * S.house); }
+  collect(group, minSize) {
+    group.updateMatrixWorld(true); const b = new THREE.Box3(), s = new THREE.Vector3(), out = [];
+    group.traverse((o) => { if (!o.isMesh) return; b.setFromObject(o); b.getSize(s); if (Math.max(s.x, s.y, s.z) >= minSize) { o.geometry.computeBoundingSphere(); out.push(o); } }); return out;
+  }
+  async ensureHouse() {
+    if (this.house) return; const g = await this.assets.model('house'); this.house = new THREE.Group();
+    if (g) { this.house.add(g.scene); this.house.scale.setScalar(S.house); }
+    else { const f = new THREE.Mesh(new THREE.BoxGeometry(12, 0.1, 12), new THREE.MeshStandardMaterial({ color: 0x333333 })); f.position.set(-3, -0.05, 8); this.house.add(f); this.house.scale.setScalar(1); }
+    this.scene.add(this.house); this.house.updateMatrixWorld(true); this.houseCols = this.collect(this.house, 0.3);
+    for (const [x, z, c, i] of [[-170, 530, 0xffd9a0, 1.0], [-250, 380, 0xffe0b0, 1.0], [-170, 190, 0xffe8c8, 1.1], [40, 190, 0xfff0d8, 1.0], [40, 400, 0xddeeff, 0.7]]) {
+      const l = new THREE.PointLight(c, i, 9, 1.6); l.position.copy(this.H(x, 115, z)); l.userData.base = i; this.house.parent.add(l); this.lights.push(l); l.userData.house = true; }
+  }
+  async ensureCity() {
+    if (this.city) return; const g = await this.assets.model('city'); this.city = new THREE.Group();
+    if (g) { this.city.add(g.scene); this.city.scale.setScalar(S.city); } else { const f = new THREE.Mesh(new THREE.BoxGeometry(300, 0.2, 300), new THREE.MeshStandardMaterial({ color: 0x222222 })); this.city.add(f); }
+    this.scene.add(this.city); this.city.updateMatrixWorld(true); this.cityCols = this.collect(this.city, 0.5);
+    const bb = new THREE.Box3().setFromObject(this.city); this.cityBounds = { min: bb.min.clone().addScalar(2), max: bb.max.clone().addScalar(-2) };
+    for (const [x, z] of [[-9, -2], [8, -2], [0, 14], [0, -20]]) { const l = new THREE.PointLight(0xffc880, 1.4, 30, 1.5); l.position.set(x, 6, z); this.city.parent.add(l); l.userData.city = true; this.lights.push(l); }
+  }
+  async ensureCar() {
+    if (this.car) return; this.car = new THREE.Group(); const m = await this.assets.clone('car');
+    if (m) { m.scale.setScalar(S.car); m.traverse((o) => { if (o.isMesh && o.material && !o.material.transparent) o.material.side = THREE.DoubleSide; }); this.car.add(m); }
+    else this.car.add(new THREE.Mesh(new THREE.BoxGeometry(2.2, 1.5, 4.6), new THREE.MeshStandardMaterial({ color: 0x552222 })));
+    for (const x of [-0.7, 0.7]) { const s = new THREE.SpotLight(0xfff2cc, 6, 45, 0.5, 0.5, 1); s.position.set(x, 0.8, 2.2); s.target.position.set(x, 0.5, 14); s.visible = false; this.car.add(s, s.target); (this.car.userData.hl ||= []).push(s); }
+    this.scene.add(this.car); this.car.visible = false;
+  }
+  show(which) {
+    if (this.house) this.house.visible = which === 'house'; if (this.city) this.city.visible = which === 'city'; if (this.car && which !== 'city') this.car.visible = false;
+    this.lights.forEach((l) => { l.visible = (l.userData.house && which === 'house') || (l.userData.city && which === 'city'); });
+    this.cols = (which === "house" ? this.houseCols : which === "city" ? this.cityCols : []) || []; this.bounds = which === 'city' ? this.cityBounds : null; this.which = which;
+  }
+  mood(m) { const sc = this.scene; const night = m === 'night', out = m === 'outside';
+    sc.background = new THREE.Color(out ? 0x06080d : night ? 0x030304 : 0x141a22); sc.fog = new THREE.FogExp2(out ? 0x0a0d14 : night ? 0x040405 : 0x10151c, out ? 0.03 : 0.05);
+    this.amb.intensity = out ? 0.55 : night ? 0.45 : 0.9; this.moon.intensity = out ? 0.7 : 0; this.moon.position.set(-20, 40, 10); }
+  hit(o, d, far) { this.ray.set(o, d); this.ray.far = far; const r = this.ray.intersectObjects(this.cols, false); return r[0] || null; }
+  groundY(x, y, z) { this._o = this._o || new THREE.Vector3(); this._d = this._d || new THREE.Vector3(0, -1, 0); this._o.set(x, y, z); const h = this.hit(this._o, this._d, 4); return h ? h.point.y : null; }
+  settle(p, fromY = 3) { const h = this.hit(new THREE.Vector3(p.x, fromY, p.z), new THREE.Vector3(0, -1, 0), 10); return h ? h.point.y : p.y; }
+  update(dt) { this.t += dt; const f = this.lights[1]; if (f && f.userData.house) f.intensity = f.userData.base * (Math.random() < 0.04 ? 0.2 : 1); }
+}

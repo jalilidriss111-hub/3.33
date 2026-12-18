@@ -1,0 +1,92 @@
+import * as THREE from 'three';
+import { Settings } from './Settings.js';
+import { setLang, t, onLang } from './i18n.js';
+import { S, A, VIDEO } from './config.js';
+import { AudioUnlockManager } from './AudioUnlockManager.js';
+import { AssetLoader } from './AssetLoader.js';
+import { InputManager } from './InputManager.js';
+import { CameraFPController } from './CameraFPController.js';
+import { World } from './World.js';
+import { Interactables, SubtitleManager } from './InteractSubtitles.js';
+import { InventoryInspectSystem } from './InventoryInspectSystem.js';
+import { TVOverlayController } from './TVOverlayController.js';
+import { StateMachine } from './StateMachine.js';
+import { SceneTransition } from './SceneTransition.js';
+import { UI } from './UI.js';
+import { PauseMenu, MainMenu } from './PauseMenu.js';
+import { buildItem } from './items.js';
+import { registerStory } from './Story.js';
+const $ = (s) => document.querySelector(s);
+
+export class Game {
+  async boot() {
+    Settings.load(); setLang(Settings.v.lang); this.debug = /debug/.test(location.search);
+    this.renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: false, powerPreference: 'high-performance' });
+    this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.outputColorSpace = THREE.SRGBColorSpace;
+    this.scene = new THREE.Scene(); this.camera = new THREE.PerspectiveCamera(75, 1, 0.05, 400); this.scene.add(this.camera);
+    this.clock = new THREE.Clock(); this.paused = false; this.playing = false; this.locked = false; this.flags = {}; this.sceneOn = false;
+    this.audio = new AudioUnlockManager(Settings); this.assets = new AssetLoader(); this.input = new InputManager();
+    this.fsm = new StateMachine(); this.fx = new SceneTransition(this.fsm); this.ui = new UI(); this.subs = new SubtitleManager();
+    this.player = new CameraFPController(this.camera, Settings); this.scene.add(this.player.root); this.world = new World(this); this.interact = new Interactables(this.camera);
+    this.inv = new InventoryInspectSystem(this); this.pauseMenu = new PauseMenu(this); this.menu = new MainMenu(this); this.tv = null;
+    this.flash = new THREE.SpotLight(0xfff0d0, 0, 22, 0.5, 0.45, 1.2); this.flash.position.set(0.12, -0.08, 0); this.flash.target.position.set(0, 0, -5); this.camera.add(this.flash, this.flash.target);
+    this.player.onJump = () => this.audio.play('jump', { channel: 'sfx' });
+    this.applySettings(); addEventListener('resize', () => this.resize()); this.resize();
+    this.input.on('pause', () => { if (this.playing && !this.invOpen) (this.paused ? this.resume() : this.pause()); else if (this.invOpen) this.closeInventory(); });
+    this.input.on('bag', () => { if (!this.playing || this.paused) return; this.invOpen ? this.closeInventory() : this.openInventory(); });
+    document.addEventListener('pointerlockchange', () => { if (!this.input.locked && this.playing && !this.paused && !this.invOpen && !this.locked && this.input.device === 'pc' && this.input.enabled) this.pause(); });
+    $('#bPause').onclick = () => (this.paused ? this.resume() : this.pause()); $('#bBag').onclick = () => (this.invOpen ? this.closeInventory() : this.openInventory());
+    $('#bEnd1').onclick = () => this.restart(); $('#bEnd2').onclick = () => this.toMenu();
+    this.audio.onUnlock(() => { if (this.fsm.name === 'menu') this.audio.playMenuMusic(); });
+    this.audio.loadAll().then(() => { if (this.audio.unlocked && this.fsm.name === 'menu' && !this.audio.menuH) this.audio.playMenuMusic(); });
+    this.grain(); registerStory(this); $('#loading').classList.remove('on');
+    this.renderer.setAnimationLoop(() => this.tick()); this.toMenu(true);
+  }
+  resize() { const w = innerWidth, h = innerHeight; this.renderer.setPixelRatio(this.dpr()); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
+  dpr() { const d = Settings.v.dpr; return d === 'auto' ? Math.min(devicePixelRatio || 1, 1.5) : Math.min(devicePixelRatio || 1, +d); }
+  applySettings() { this.audio.applySettings(); this.renderer.toneMappingExposure = Settings.v.bright; this.resize(); }
+  grain() { const c = $('#grain'), x = c.getContext('2d'); c.width = 160; c.height = 90; const im = x.createImageData(160, 90); this._gr = () => { const d = im.data; for (let i = 0; i < d.length; i += 4) { d[i] = d[i + 1] = d[i + 2] = Math.random() * 255; d[i + 3] = 40; } x.putImageData(im, 0, 0); }; this._gt = 0; }
+  tick() {
+    const dt = Math.min(this.clock.getDelta(), 0.05); this._gt += dt; if (this._gt > 0.08 && !this.paused) { this._gt = 0; this._gr(); }
+    if (!this.paused) {
+      this.fsm.update(dt); this.ui.update(dt); this.subs.update(dt);
+      if (this.playing) {
+        this.player.update(dt, this.input, this.world, this.locked); const tg = this.interact.update(); this.ui.prompt(tg && tg.label(), this.input.device); document.body.classList.toggle('hot', !!tg);
+        if (this.input.was('interact') && !this.locked) this.interact.use(); if (this.input.was('torch')) this.inv.toggleFlash();
+        this.audio.footsteps(this.player.moving && !this.locked); this.audio.updateListener(this.camera);
+        if (this.debug) { const p = this.player.pos; $('#dbg').textContent = `house cm x:${(p.x / S.house).toFixed(0)} z:${(p.z / S.house).toFixed(0)}  world ${p.x.toFixed(1)},${p.y.toFixed(2)},${p.z.toFixed(1)}`; }
+      }
+      this.world.update(dt); if (this.tv) this.tv.update(dt);
+    }
+    if (this.sceneOn) this.renderer.render(this.scene, this.camera);
+  }
+  setPlaying(v) { this.playing = v; this.sceneOn = v; this.input.setEnabled(v && !this.paused); this.ui.show(v); if (!v) { this.ui.prompt(null); this.audio.footsteps(false); } }
+  updateFlash() { this.flash.intensity = this.inv.flashOn ? 30 : 0; }
+  async ensureTV() { if (!this.tv) this.tv = new TVOverlayController(this.world); }
+  // Audio-timed VO + subtitle; resolves when the line is done.
+  async say(n) { const d = this.audio.vo(n); this.subs.show('s' + n, d + 0.4); await this.fsm.wait(d + 0.5); }
+  pause() { if (this.paused) return; this.paused = true; this.input.setEnabled(false); this.input.unlock(); this.audio.suspend(); document.querySelectorAll('video').forEach((v) => { if (!v.paused) { v.dataset.wasPlaying = 1; v.pause(); } });
+    this.pauseMenu.ctx = 'pause'; this.pauseMenu.show('pause'); }
+  resume() { if (!this.paused) return; this.paused = false; this.pauseMenu.show(null); this.audio.resume(); document.querySelectorAll('video').forEach((v) => { if (v.dataset.wasPlaying) { delete v.dataset.wasPlaying; v.play().catch(() => {}); } });
+    this.input.setEnabled(this.playing); this.input.lock(); this.clock.getDelta(); }
+  openInventory() { this.invOpen = true; this.input.setEnabled(false); this.input.unlock(); this.inv.render(); $('#inv').classList.add('on'); }
+  closeInventory() { this.inv.closeInspect(); $('#inv').classList.remove('on'); this.invOpen = false; this.input.setEnabled(this.playing && !this.paused); this.input.lock(); }
+  // Items in the world
+  async spawnItem(id, pos, enabled = () => true) {
+    const o = await buildItem(id, this.assets); o.position.copy(pos); o.userData.prop = true; this.scene.add(o);
+    const it = { pos: () => o.position, range: 2.3, label: () => t('take') + ' ' + t('it_' + id), enabled, obj: o,
+      onUse: () => { if (this.inv.add(id)) { this.audio.play('pickup', { channel: 'sfx' }); this.scene.remove(o); this.interact.remove(it); } } };
+    this.interact.add(it); return it;
+  }
+  async dropItem(id) { const f = new THREE.Vector3(-Math.sin(this.player.yaw), 0, -Math.cos(this.player.yaw)), p = this.player.pos.clone().addScaledVector(f, 0.9); p.y = this.world.settle(p, this.player.pos.y + 1.5); await this.spawnItem(id, p); }
+  clearRun() {
+    this.audio.stopAll(); this.subs.clear(); this.fx.hideCard(); this.fx.set(0); this.interact.clear(); this.inv.clear(); this.flags = {}; this.ui.objective(null); this.ui.clock('');
+    $('#end').classList.remove('on'); $('#cut').classList.remove('on'); $('#cutVid').pause();
+    if (this.tv) this.tv.off(); this.player.pivot.add(this.camera); this.camera.position.set(0, 0, 0); this.camera.rotation.set(0, 0, 0); this.player.root.visible = true;
+    for (const o of this.scene.children.filter((c) => c.userData.prop)) this.scene.remove(o);
+    if (this.world.car) this.world.car.visible = false;
+  }
+  toMenu(first) { this.paused = false; this.pauseMenu.show(null); this.audio.resume(); this.clearRun(); this.setPlaying(false); this.pauseMenu.ctx = 'menu'; this.input.unlock(); this.menu.show(true); this.fsm.go('menu'); if (this.audio.unlocked) this.audio.playMenuMusic(); }
+  restart() { this.paused = false; this.pauseMenu.show(null); this.audio.resume(); this.clearRun(); this.startGame(true); }
+  startGame() { this.menu.show(false); this.audio.stopMenuMusic(1); this.fsm.go('cinema'); }
+}
