@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
-    "build": "rm -rf www && mkdir -p www && for d in index.html css src assets lib; do [ -e \"$d\" ] && cp -r \"$d\" www/; done",
-    "start": "npx serve -s www -l $PORT"
+    "build": "rm -rf www && mkdir -p www && for d in index.html css src assets lib; do if [ -e \"$d\" ]; then cp -r \"$d\" www/; fi; done && test -f www/index.html",
+    "start": "npx serve -s www -l ${PORT:-3000}"
   },
   "dependencies": {
     "serve": "^14.2.4"
