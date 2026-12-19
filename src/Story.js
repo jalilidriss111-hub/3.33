@@ -16,17 +16,14 @@ export function registerStory(g) {
     g.setPlaying(false); fx.set(1); $('#loading').classList.add('on'); $('#loadBar').style.width = '5%'; g.frozen = true;
     await g.assets.preload(['house', 'player', 'phone', 'car_key', 'flashlight', 'cinema', 'fridge', 'table'], (p) => { $('#loadBar').style.width = 5 + p * 90 + '%'; });
     await world.ensureHouse(); await world.ensureCinema(); await world.ensureProps(); player.loadBody(await g.assets.model('player')); $('#loading').classList.remove('on');
-    const v = $('#cutVid'); v.currentTime = 0; let ok = true;
+    const cp = world.cinP; await cp.loaded();
     if (world.cinemaOK) { // 3D cinema: player seated, film plays on the real screen
-      $('#cut').classList.add('tex'); world.show('cinema'); world.mood('cinema'); g.setPlaying(true); ui.show(false); g.input.setEnabled(false); g.locked = true; player.root.visible = false;
+      world.show('cinema'); world.mood('cinema'); g.setPlaying(true); ui.show(false); g.input.setEnabled(false); g.locked = true; player.root.visible = false;
       player.spawn(CIN.seat.x, CIN.seat.y - player.pivot.position.y, CIN.seat.z, Math.PI, 0.03);
-    } else $('#cut').classList.add('on');
-    try { await v.play(); v.muted = false; if (v.paused) { v.muted = true; await v.play(); } } catch (e) { ok = false; v.muted = true; }
-    if (!ok) { const retry = () => v.play().catch(() => {}); addEventListener('pointerdown', retry, { once: true }); }
-    const t0 = Date.now(); await fx.fade(0, 1.5);
-    await fsm.until(() => v.ended || (v.duration && v.currentTime >= v.duration - 0.05) || (v.paused && v.currentTime < 0.1 && Date.now() - t0 > 4000));
+    } else { Object.assign(cp.cv.style, { width: '100%', height: '100%', objectFit: 'contain' }); $('#cut').appendChild(cp.cv); $('#cut').classList.add('on'); }
+    await fx.fade(0, 1.5); cp.play(); const t0 = Date.now(); await fsm.until(() => cp.ended || Date.now() - t0 > 20000);
     audio.play('growl', { channel: 'sfx', vol: 0.5 }); audio.play('cinema_laugh', { channel: 'sfx' }); await W(2.6); await fx.fade(1, 1.2);
-    $('#cut').classList.remove('on', 'tex'); v.pause(); player.root.visible = true; fsm.go('bedroom');
+    $('#cut').classList.remove('on'); if (cp.cv.parentNode === $('#cut')) $('#cut').removeChild(cp.cv); player.root.visible = true; fsm.go('bedroom');
   });
 
   fsm.add('bedroom', async () => {

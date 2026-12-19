@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { S, C, A, CIN } from './config.js';
+import { S, C, A, CIN, FRAMES } from './config.js';
+import { FramePlayer } from './FramePlayer.js';
 const V3 = THREE.Vector3;
 const DBL = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
 // Scenes: house / neighborhood / car, auto-generated ray colliders, lighting moods, props.
@@ -43,11 +44,14 @@ export class World {
     if (tm) { tm.scale.setScalar(tk); tm.position.y = -0.02 * tk; tg.add(tm); } else tg.add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.4, 16).translate(0, 0.2, 0), new THREE.MeshStandardMaterial({ color: 0x777777 })));
     tg.position.copy(tp); G.add(tg); mkBox(tp, 0.8, 0.4, 0.8); this.tableTop = tp.clone().setY(0.39);
   }
+  freeIndoor() { // release GPU memory of the indoor/city scenes before the road chapter (mobile tabs get killed otherwise)
+    for (const root of [this.house, this.city, this.cinema, this.propsG]) { if (!root) continue; root.visible = false; root.traverse((o) => { if (o.geometry) o.geometry.dispose(); const ms = o.material ? [].concat(o.material) : []; ms.forEach((m) => { for (const k in m) if (m[k] && m[k].isTexture) m[k].dispose(); }); }); }
+    if (this.g.tv && this.g.tv.mesh) { this.g.tv.off(); }
+  }
   fridgeOpen(sec = 0.9) { const d = this.fridgeDoor; if (!d) return Promise.resolve(); return this.g.fsm.anim(sec, (p) => { d.rotation.y = -Math.PI * 0.75 * (1 - p); }); }
   async ensureCinema() {
     if (this.cinema) return; const g = await this.assets.model('cinema'); this.cinemaOK = !!g; this.cinema = new THREE.Group(); if (g) this.cinema.add(g.scene);
-    const v = document.getElementById('cutVid'); this.cinVid = v; this.cinCv = document.createElement('canvas'); this.cinCv.width = 640; this.cinCv.height = 360; this.cinCx = this.cinCv.getContext('2d'); this.cinCx.fillStyle = '#9ab'; this.cinCx.fillRect(0, 0, 640, 360);
-    const tex = this.cinTex = new THREE.CanvasTexture(this.cinCv); tex.colorSpace = THREE.SRGBColorSpace;
+    const cp = this.cinP = new FramePlayer(FRAMES.cinema), tex = cp.tex;
     const h = CIN.screen.h, scr = new THREE.Mesh(new THREE.PlaneGeometry(h * 16 / 9, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
     scr.position.set(CIN.screen.cx, CIN.screen.cy, CIN.screen.z + 0.03); scr.rotation.y = Math.PI; this.cinema.add(scr);
     const l = new THREE.PointLight(0xaec8ff, 5, 14, 1.5); l.position.set(CIN.screen.cx, CIN.screen.cy, CIN.screen.z - 1.2); this.cinema.add(l, new THREE.HemisphereLight(0x556070, 0x111114, 0.9)); this.cinemaLight = l;
@@ -71,5 +75,5 @@ export class World {
   hit(o, d, far) { this.ray.set(o, d); this.ray.far = far; const r = this.ray.intersectObjects(this.cols, false); return r[0] || null; }
   groundY(x, y, z) { this._o = this._o || new THREE.Vector3(); this._d = this._d || new THREE.Vector3(0, -1, 0); this._o.set(x, y, z); const h = this.hit(this._o, this._d, 4); return h ? h.point.y : null; }
   settle(p, fromY = 3) { const h = this.hit(new THREE.Vector3(p.x, fromY, p.z), new THREE.Vector3(0, -1, 0), 10); return h ? h.point.y : p.y; }
-  update(dt) { this.t += dt; if (this.cinema && this.cinema.visible && this.cinVid.readyState >= 2) { try { this.cinCx.drawImage(this.cinVid, 0, 0, 640, 360); this.cinTex.needsUpdate = true; } catch (e) { /* ignore */ } } if (this.cinemaLight) this.cinemaLight.intensity = 4 + Math.random() * 2; const f = this.lights[1]; if (f && f.userData.house) f.intensity = f.userData.base * (Math.random() < 0.04 ? 0.2 : 1); }
+  update(dt) { this.t += dt; if (this.cinP) this.cinP.update(dt); if (this.cinemaLight) this.cinemaLight.intensity = 4 + Math.random() * 2; const f = this.lights[1]; if (f && f.userData.house) f.intensity = f.userData.base * (Math.random() < 0.04 ? 0.2 : 1); }
 }

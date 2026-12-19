@@ -91,8 +91,5 @@ export class Game {
   toMenu(first) { this.paused = false; this.pauseMenu.show(null); this.audio.resume(); this.clearRun(); this.setPlaying(false); this.pauseMenu.ctx = 'menu'; this.input.unlock(); this.menu.show(true); this.fsm.go('menu'); if (this.audio.unlocked) this.audio.playMenuMusic(); }
   restart() { this.paused = false; this.pauseMenu.show(null); this.audio.resume(); this.clearRun(); this.startGame(true); }
   startGame() { this.menu.show(false); this.audio.stopMenuMusic(1);
-    const v = $('#cutVid'); v.muted = true; v.src = VIDEO.cinema; const p = v.play(); // prime inside the tap so iOS allows later play()
-    if (p && p.then) p.then(() => { v.pause(); v.currentTime = 0; }).catch(() => {});
-    const tv = this.tv.vid, q = tv.play(); if (q && q.then) q.then(() => { tv.pause(); tv.currentTime = 0; }).catch(() => {});
     this.fsm.go('cinema'); }
 }

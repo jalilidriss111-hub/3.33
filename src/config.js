@@ -18,12 +18,13 @@ export const AUDIO = {
   thud: { url: 'audio/thud_livingroom.mp3', fb: 'thud' }, phone: { url: 'audio/phone_notification.mp3', fb: 'beep' },
   pickup: { url: 'audio/pickup_item.mp3', fb: 'click' }, door: { url: 'audio/door_open_close.mp3', fb: 'thud' },
   car_start: { url: 'audio/car_start_engine.mp3', fb: 'drone' }, footstep: { url: 'audio/footstep.mp3' },
-  jump: { url: 'audio/jump.mp3', fb: 'click' }, news_voice: { url: 'audio/news_voice.mp3' }, engine: { url: 'audio/car_throttle.mp3' }, vo19: { url: 'audio/vo_19.mp3' },
+  jump: { url: 'audio/jump.mp3', fb: 'click' }, news_voice: { url: 'audio/news_voice.mp3' }, engine: { url: 'audio/car_throttle.mp3' }, vo19: { url: 'audio/vo_19.mp3' }, skid: { url: 'audio/skid.mp3' }, crash: { url: 'audio/crash.mp3' }, scream: { url: 'audio/scream.mp3' },
   vo12: { url: 'audio/vo_12.mp3' }, vo13: { url: 'audio/vo_13.mp3' }, vo14: { url: 'audio/vo_14.mp3' }, vo15: { url: 'audio/vo_15.mp3' }, vo16: { url: 'audio/vo_16.mp3' }, vo17: { url: 'audio/vo_17.mp3' }, vo18: { url: 'audio/vo_18.mp3' },
   walkie: { url: 'audio/walkie_talkie.mp3', fb: 'click' }, sar5a: { url: 'audio/sar5a.mp3', fb: 'thud' }, scary: { url: 'audio/scary.mp3', fb: 'drone' }, monster_roar: { url: 'audio/monster_roar.mp3', alias: 'growl' },
   vo1: { url: 'audio/vo_1.mp3' }, vo2: { url: 'audio/vo_2.mp3' }, vo3: { url: 'audio/vo_3.mp3' },
   vo4: { url: 'audio/vo_4.mp3' }, vo5: { url: 'audio/vo_5.mp3' }, vo6: { url: 'audio/vo_6.mp3' },
 };
+export const FRAMES = { cinema: { url: 'video/cinema_frames.jpg', cols: 8, w: 480, h: 270, count: 96, fps: 12, loop: false }, news: { url: 'video/news_frames.jpg', cols: 12, w: 240, h: 180, count: 168, fps: 10, loop: true } };
 export const VIDEO = { cinema: PATH + 'video/cinema_scene.mp4', news: PATH + 'video/news_broadcast.mp4' };
 
 // ---- HOUSE anchors: model-local cm (x, z on the floor plane). Converted with S.house at runtime.
@@ -53,11 +54,11 @@ export const DEFAULTS = { lang: 'en', master: 1, menu: 0.35, ambient: 0.35, voic
 export const P2 = {
   models: { gendarme: 'models/gendarme.glb', gendarmeCar: 'models/gendarme_car.glb' },   // (also listed in MODELS above)
   path: [[19.95, -56], [14.2, -48], [10.75, -40], [8.75, -32], [7.65, -24], [6.45, -16], [5.05, -8], [2.85, 0], [-0.1, 8], [-4.6, 16], [-10, 24], [-14.85, 32], [-19.2, 40], [-22.45, 48], [-23.7, 56], [-23.35, 64], [-22.8, 72], [-21.6, 88], [-20.45, 104], [-20, 112]],
-  lane: 3, speed: 10, seat: { x: 0.38, y: 1.17, z: -0.12 },        // driver seat (car.glb local, LHD: +x = left)
+  lane: 3, speed: 10, seat: { x: -0.38, y: 1.17, z: -0.12 },       // driver seat (car.glb local: the real steering wheel is on the -x / right side)
   phoneAt: 14, phoneSec: 5.5, crashS: 118, monsterGap: 24, crashLat: 8.4,
   crashTrees: [[113, 9.2], [115.5, 10.6], [110.8, 10.8]],            // [s, lat]
-  trees: { step: 3.2, latMin: 8, latMax: 17, seed: 7 },
-  gendCar: { s: 150, lat: 6.6, length: 4.4, seat: { x: 0.37, y: 1.2, z: -0.1 } },   // parked gendarme car placement + driver seat
-  gendarme: { height: 1.78, side: 1.9, fwd: 0.4, yawOff: 0 },        // standing spot beside crashed car (local to car)
+  trees: { step: 4.4, latMin: 9, latMax: 17, seed: 7 },
+  gendCar: { s: 136, lat: 6.6, length: 4.4, seat: { x: 0.37, y: 1.2, z: -0.1 } },   // parked gendarme car placement + driver seat
+  gendarme: { height: 1.78, side: -2.7, fwd: 1.2, yawOff: 0 },        // standing spot beside crashed car (local to car)
   lightbarSpeed: 4.0,
 };

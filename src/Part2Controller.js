@@ -40,12 +40,15 @@ export function registerPart2(g) {
     // trees: instanced trunk + 2 foliage cones; positions stored as colliders
     const spots = []; for (let s = 2; s < L + 20; s += P2.trees.step) for (const side of [1, -1]) { if (rand() < 0.2) continue; spots.push([s, side * (P2.trees.latMin + rand() * (P2.trees.latMax - P2.trees.latMin)), 0.8 + rand() * 0.8]); }
     P2.crashTrees.forEach(([s, lat]) => spots.push([s, lat, 1.5]));
-    const n = spots.length, tm = new THREE.InstancedMesh(new THREE.CylinderGeometry(0.18, 0.28, 3, 6).translate(0, 1.5, 0), new THREE.MeshStandardMaterial({ color: 0x2a1d14 }), n);
-    const f1 = new THREE.InstancedMesh(new THREE.ConeGeometry(1.7, 4.5, 7).translate(0, 4.8, 0), new THREE.MeshStandardMaterial({ color: 0x102a17, roughness: 1 }), n), f2 = new THREE.InstancedMesh(new THREE.ConeGeometry(1.2, 3.5, 7).translate(0, 7, 0), f1.material, n);
+    const trunkG = new THREE.CylinderGeometry(0.18, 0.28, 3, 6).translate(0, 1.5, 0), c1G = new THREE.ConeGeometry(1.7, 4.5, 7).translate(0, 4.8, 0), c2G = new THREE.ConeGeometry(1.2, 3.5, 7).translate(0, 7, 0);
+    const trunkM = new THREE.MeshStandardMaterial({ color: 0x2a1d14 }), leafM = new THREE.MeshStandardMaterial({ color: 0x102a17, roughness: 1 });
     const m = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new V(), pr = new THREE.CylinderGeometry(0.4, 0.4, 6, 6).translate(0, 3, 0), cols = [new THREE.Mesh(new THREE.PlaneGeometry(900, 900).rotateX(-Math.PI / 2), DBL)];
-    spots.forEach(([s, lat, k], i) => { const a = at(s, lat); q.setFromAxisAngle(new V(0, 1, 0), rand() * 6.28); sc.set(k, k * (0.9 + rand() * 0.4), k); m.compose(a.p, q, sc); tm.setMatrixAt(i, m); f1.setMatrixAt(i, m); f2.setMatrixAt(i, m);
-      R.trees.push({ x: a.p.x, z: a.p.z, r: 0.45 * k }); const c = new THREE.Mesh(pr, DBL); c.position.copy(a.p); c.scale.setScalar(k); c.updateMatrixWorld(true); cols.push(c); });
-    grp.add(tm, f1, f2); world.roadCols = cols; const bb = new THREE.Box3(); P2.path.forEach(([x, z]) => bb.expandByPoint(new V(x, 0, z))); bb.expandByScalar(40); world.roadBounds = { min: bb.min, max: bb.max };
+    const CH = 40, chunks = new Map(); spots.forEach((sp) => { const k = Math.floor(sp[0] / CH); (chunks.get(k) || chunks.set(k, []).get(k)).push(sp); }); R.chunks = [];
+    chunks.forEach((arr, k) => { const n = arr.length, tm = new THREE.InstancedMesh(trunkG, trunkM, n), f1 = new THREE.InstancedMesh(c1G, leafM, n), f2 = new THREE.InstancedMesh(c2G, leafM, n);
+      arr.forEach(([s, lat, kk], i) => { const a = at(s, lat); q.setFromAxisAngle(new V(0, 1, 0), rand() * 6.28); sc.set(kk, kk * (0.9 + rand() * 0.4), kk); m.compose(a.p, q, sc); tm.setMatrixAt(i, m); f1.setMatrixAt(i, m); f2.setMatrixAt(i, m);
+        R.trees.push({ x: a.p.x, z: a.p.z, r: 0.45 * kk }); const c = new THREE.Mesh(pr, DBL); c.position.copy(a.p); c.scale.setScalar(kk); c.updateMatrixWorld(true); cols.push(c); });
+      [tm, f1, f2].forEach((o) => { o.frustumCulled = false; grp.add(o); }); R.chunks.push({ lo: k * CH, hi: (k + 1) * CH, o: [tm, f1, f2] }); });
+    world.roadCols = cols; const bb = new THREE.Box3(); P2.path.forEach(([x, z]) => bb.expandByPoint(new V(x, 0, z))); bb.expandByScalar(40); world.roadBounds = { min: bb.min, max: bb.max };
     // gendarme car (file contains 2 cars -> keep the one with front on +z), scaled to real length
     const gcar = new THREE.Group(); const gm = await g.assets.clone('gendarme_car'); R.gcarOK = !!gm;
     if (gm) { gm.updateMatrixWorld(true); const bx = new THREE.Box3(), dead = []; gm.traverse((o) => { if (o.isMesh) { bx.setFromObject(o); if ((bx.min.x + bx.max.x) / 2 > 3.3) dead.push(o); } }); dead.forEach((o) => o.parent && o.parent.remove(o));
@@ -81,6 +84,7 @@ export function registerPart2(g) {
 
   // ---------- per-frame: vehicle follows the road path; camera vibration / look
   function tick(dt) {
+    if (R.chunks) for (const c of R.chunks) { const v = c.hi > R.s - 25 && c.lo < R.s + 170; if (c.o[0].visible !== v) c.o.forEach((o) => { o.visible = v; }); }
     R.t += dt; const car = R.veh;
     if (R.driving && car) { R.v += (R.target - R.v) * Math.min(1, dt * 0.7); R.s += R.v * dt; R.lat += (R.latT - R.lat) * Math.min(1, dt * 2.2); const a = at(R.s, R.lat); car.position.copy(a.p); car.rotation.y = Math.atan2(a.tg.x, a.tg.z) + R.yawOff; audio.setEngine(R.v / 20);
       if (R.watch && !R.crashed) { const f = new V(Math.sin(car.rotation.y), 0, Math.cos(car.rotation.y)).multiplyScalar(2).add(car.position); for (const tr of R.trees) if ((tr.x - f.x) ** 2 + (tr.z - f.z) ** 2 < (tr.r + 1) ** 2) { R.crashed = true; R.onCrash && R.onCrash(); break; } } }
@@ -90,11 +94,11 @@ export function registerPart2(g) {
   }
   g.hooks.push((dt) => { if (R.mon && R.mon.visible) { if (R.monMix) R.monMix.update(dt); const d = g.camera.getWorldPosition(new THREE.Vector3()).sub(R.mon.position); R.mon.rotation.y = Math.atan2(d.x, d.z); } });
   g.hooks.push(tick);
-  g.resetters.push(() => { R.driving = false; R.watch = false; R.cam = false; R.crashed = false; R.shake = 0; $('#roadPhone').classList.remove('on'); if (R.mon) R.mon.visible = false; if (R.gd) R.gd.visible = false; if (R.walkH) { R.walkH.stop(0.1); R.walkH = null; } if (world.car) tuneLights(world.car, false); if (world.roadGroup) world.roadGroup.visible = false; });
+  g.resetters.push(() => { if (R.fov0) { g.camera.fov = R.fov0; g.camera.updateProjectionMatrix(); } g.resize(); R.driving = false; R.watch = false; R.cam = false; R.crashed = false; R.shake = 0; $('#roadPhone').classList.remove('on'); if (R.mon) R.mon.visible = false; if (R.gd) R.gd.visible = false; if (R.walkH) { R.walkH.stop(0.1); R.walkH = null; } if (world.car) tuneLights(world.car, false); if (world.roadGroup) world.roadGroup.visible = false; });
 
   // ---------- STATE: silent foggy drive -> phone -> monster -> swerve -> crash
   fsm.add('road', async () => {
-    g.interact.clear(); await build(); await world.ensureCar(); const car = world.car; decorateCar(car); world.show('road'); world.mood('road');
+    g.interact.clear(); world.freeIndoor(); g.renderer.setPixelRatio(1); R.fov0 = g.camera.fov; await build(); await world.ensureCar(); const car = world.car; decorateCar(car); world.show('road'); world.mood('road');
     g.frozen = true; g.locked = true; player.root.visible = false; audio.stopAmbient(); g.setPlaying(true); ui.show(false); g.input.setEnabled(false);
     car.visible = true; car.rotation.set(0, 0, 0); setVeh(car); camTo(car, P2.seat); tuneLights(car, true); car.userData.dashGlow.forEach((o) => { o.visible = true; });
     Object.assign(R, { s: 0, v: 0, lat: P2.lane, latT: P2.lane, yawOff: 0, target: P2.speed, crashed: false, watch: false, driving: true }); R.gd.visible = false; R.mon.visible = false; R.gcar.visible = true;
@@ -104,12 +108,15 @@ export function registerPart2(g) {
     for (let i = 0; i < 5; i++) { $('#rpSig').style.opacity = i % 2 ? 1 : 0.15; await W(0.25); } $('#rpSig').style.opacity = 1; await fsm.until(() => R.s > P2.crashS - P2.monsterGap - 22);
     $('#roadPhone').classList.remove('on'); await fsm.anim(0.5, (p) => { R.look.x = -0.38 * (1 - p); });             // looks up
     await fsm.until(() => R.s > P2.crashS - P2.monsterGap);
-    const a = at(R.s + P2.monsterGap, P2.lane); audio.play('monster_roar', { channel: 'sfx', vol: 0.9 }); sprite(a.p.clone().setY(1.2), 0); await fsm.anim(0.3, (p) => sprite(a.p.clone().setY(1.2), p));
-    R.watch = true; await fsm.anim(1.4, (p) => { R.latT = P2.crashLat; R.yawOff = -0.55 * p; });                      // swerve into the trees
+    const a = at(R.s + P2.monsterGap, P2.lane), mp = a.p.clone().setY(1.2), cam = g.camera, zf = (k) => { cam.fov = R.fov0 - 36 * k; cam.updateProjectionMatrix(); };
+    audio.play('monster_roar', { channel: 'sfx', vol: 0.9 }); sprite(mp, 0); await fsm.anim(0.4, (p) => sprite(mp, p));
+    await fsm.anim(1.0, (p) => zf(p * p * (3 - 2 * p))); await W(0.6);                                              // the driver stares at it: zoom in
+    audio.play('skid', { channel: 'sfx', vol: 1 }); R.watch = true;
+    await fsm.anim(1.4, (p) => { zf(1 - Math.min(1, p * 2.2)); R.latT = P2.crashLat; R.yawOff = -0.55 * p; });       // zoom out + swerve into the trees
     await W(2.5); if (!R.crashed) crash();
   });
   function crash() {
-    if (fsm.name !== 'road' || R.done) return; R.done = true; setTimeout(() => { R.done = false; }, 100); R.driving = false; R.v = 0; R.shake = 1.2; audio.engine(false); audio.play('thud', { channel: 'sfx', vol: 1 }); sprite(R.mon.position, 0);
+    if (fsm.name !== 'road' || R.done) return; R.done = true; setTimeout(() => { R.done = false; }, 100); R.driving = false; R.v = 0; R.shake = 1.2; audio.engine(false); audio.play('crash', { channel: 'sfx', vol: 1 }); setTimeout(() => audio.play('scream', { channel: 'sfx', vol: 0.9 }), 450); g.camera.fov = R.fov0; g.camera.updateProjectionMatrix(); sprite(R.mon.position, 0);
     const car = world.car, lights = car.userData.hl || []; (async () => { try { for (let i = 0; i < 6; i++) { lights.forEach((l) => { l.intensity = i % 2 ? 0 : 16; }); await W(0.09); } lights.forEach((l) => { l.visible = false; }); tuneLights(car, false); await W(0.6); await fx.fade(1, 0.5); fsm.go('crash'); } catch (e) { /* state changed */ } })();
   }
 
@@ -117,7 +124,11 @@ export function registerPart2(g) {
   fsm.add('crash', async () => {
     const car = world.car; car.rotation.z = 0.05; R.latT = R.lat; R.look.z = 0.14; R.look.x = 0.05; R.look.y = Math.PI; R.proxyCar && R.proxyCar.parent; world.roadCols.push(box(car, 2.2, 1.6, 4.6));
     const gp = car.localToWorld(new V(P2.gendarme.side, 0, P2.gendarme.fwd)); gp.y = 0; R.gd.position.copy(gp); R.gd.visible = true; const d = car.position.clone().sub(gp); R.gd.rotation.y = Math.atan2(d.x, d.z) + P2.gendarme.yawOff; R.gp = gp;
-    await W(1.2); R.walkH = audio.play('walkie', { channel: 'sfx', loop: true, vol: 0.28 }); await fx.fade(0, 2.5); await fsm.anim(1.2, (p) => { R.look.y = Math.PI + (Math.PI * 0.45) * p * 0 + (-0.0); R.look.y = -Math.PI + 0.9 * p; });
+    await W(1.0); R.walkH = audio.play('walkie', { channel: 'sfx', loop: true, vol: 0.28 }); R.look.y = -Math.PI + 0.35;
+    for (const k of [0.55, 0.25]) { await fx.fade(k, 0.7); await fx.fade(1, 0.3); await W(0.25); }                    // blinks: waking up in the wreck
+    const out = car.localToWorld(new V(-1.3, 0, 0.4)); out.y = 0; const toG = gp.clone().sub(out); player.root.visible = true; player.spawn(out.x, 0, out.z, Math.atan2(-toG.x, -toG.z), 0); // on the last blink he is out of the car
+    car.remove(g.camera); player.pivot.add(g.camera); g.camera.position.set(0, 0, 0); g.camera.rotation.set(0, 0, 0); R.cam = false; g.frozen = false; g.locked = true; g.input.setEnabled(false);
+    await fx.fade(0, 1.0);
     for (const n of [12, 16, 13, 17, 14, 18, 15]) await g.say(n);
     await W(1.4); g.say(19); await W(1.2); fsm.go('attack');
   });
@@ -131,8 +142,7 @@ export function registerPart2(g) {
     await fsm.anim(1.6, (p) => { const q = gp.clone().lerp(end, p * p); R.mon.position.set(q.x, 1.2, q.z); R.gd.position.set(q.x, 0.6 + Math.sin(p * 20) * 0.1, q.z); R.mon.material.opacity = 1 - Math.max(0, p - 0.6) * 2.5; });
     R.gd.visible = false; R.mon.visible = false; if (R.walkH) { R.walkH.stop(1); R.walkH = null; } audio.play('scary', { channel: 'sfx', vol: 0.9 }); ui.objective('escape');
     // player leaves the wreck
-    const out = car.localToWorld(new V(1.6, 0, 0.3)); out.y = 0; const toG = R.gcar.position.clone().sub(out); player.root.visible = true; player.spawn(out.x, 0, out.z, Math.atan2(-toG.x, -toG.z), 0);
-    car.remove(g.camera); player.pivot.add(g.camera); g.camera.position.set(0, 0, 0); g.camera.rotation.set(0, 0, 0); R.cam = false; g.frozen = false; g.locked = false; ui.show(true); g.input.setEnabled(true); g.input.lock();
+    g.locked = false; ui.show(true); g.input.setEnabled(true); g.input.lock();
     const gc = R.gcar; g.interact.add({ pos: () => gc.position, range: 3.6, label: () => t('car'), onUse: () => { flags().enterG = true; } }); await fsm.until(() => flags().enterG);
     g.interact.clear(); ui.objective(null); fsm.go('escape');
   });
