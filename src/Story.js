@@ -1,5 +1,6 @@
 import * as THREE from 'three';
-import { A, C, S, VIDEO, CIN } from './config.js';
+import { A, C, S, VIDEO, CIN, P2 } from './config.js';
+import { decorateCar } from './Part2Controller.js';
 import { t } from './i18n.js';
 const $ = (s) => document.querySelector(s);
 const d2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -13,27 +14,27 @@ export function registerStory(g) {
 
   fsm.add('cinema', async () => {
     g.setPlaying(false); fx.set(1); $('#loading').classList.add('on'); $('#loadBar').style.width = '5%'; g.frozen = true;
-    await g.assets.preload(['house', 'player', 'phone', 'car_key', 'flashlight', 'cinema'], (p) => { $('#loadBar').style.width = 5 + p * 90 + '%'; });
-    await world.ensureHouse(); await world.ensureCinema(); player.loadBody(await g.assets.model('player')); $('#loading').classList.remove('on');
+    await g.assets.preload(['house', 'player', 'phone', 'car_key', 'flashlight', 'cinema', 'fridge', 'table'], (p) => { $('#loadBar').style.width = 5 + p * 90 + '%'; });
+    await world.ensureHouse(); await world.ensureCinema(); await world.ensureProps(); player.loadBody(await g.assets.model('player')); $('#loading').classList.remove('on');
     const v = $('#cutVid'); v.currentTime = 0; let ok = true;
     if (world.cinemaOK) { // 3D cinema: player seated, film plays on the real screen
-      world.show('cinema'); world.mood('cinema'); g.setPlaying(true); ui.show(false); g.input.setEnabled(false); g.locked = true; player.root.visible = false;
+      $('#cut').classList.add('tex'); world.show('cinema'); world.mood('cinema'); g.setPlaying(true); ui.show(false); g.input.setEnabled(false); g.locked = true; player.root.visible = false;
       player.spawn(CIN.seat.x, CIN.seat.y - player.pivot.position.y, CIN.seat.z, Math.PI, 0.03);
     } else $('#cut').classList.add('on');
-    try { await v.play(); } catch (e) { ok = false; }
+    try { await v.play(); v.muted = false; if (v.paused) { v.muted = true; await v.play(); } } catch (e) { ok = false; v.muted = true; }
     if (!ok) { const retry = () => v.play().catch(() => {}); addEventListener('pointerdown', retry, { once: true }); }
     const t0 = Date.now(); await fx.fade(0, 1.5);
     await fsm.until(() => v.ended || (v.duration && v.currentTime >= v.duration - 0.05) || (v.paused && v.currentTime < 0.1 && Date.now() - t0 > 4000));
     audio.play('growl', { channel: 'sfx', vol: 0.5 }); audio.play('cinema_laugh', { channel: 'sfx' }); await W(2.6); await fx.fade(1, 1.2);
-    $('#cut').classList.remove('on'); v.pause(); player.root.visible = true; fsm.go('bedroom');
+    $('#cut').classList.remove('on', 'tex'); v.pause(); player.root.visible = true; fsm.go('bedroom');
   });
 
   fsm.add('bedroom', async () => {
     world.show('house'); world.mood('night'); g.frozen = false; g.setPlaying(true); g.locked = true; ui.show(false); ui.clock('03:33 AM'); audio.startAmbient();
     const b = H(A.bedLie); player.spawn(b.x, 0, b.z, 0, 1.15); player.eyeDrop = 0.85; g.input.setEnabled(false);
-    ui.wakePhone(true); await fx.fade(0, 2.5); await g.say(1); ui.wakePhone(false);
+    await fx.fade(0, 2.5); await g.say(1);
     await Promise.all([g.say(2), fsm.anim(3, (p) => { player.eyeDrop = 0.85 * (1 - p); player.pitch = 1.15 * (1 - p); const s = H(A.bedStand); player.pos.z = b.z + (s.z - b.z) * p; })]);
-    await g.say(3); await fx.fade(1, 1.2); ui.clock('');
+    ui.wakePhone(true); await g.say(3); ui.wakePhone(false); await fx.fade(1, 1.2); ui.clock('');
     // morning
     world.mood('morning'); place(A.bedStand, 0, 0); g.locked = false; ui.show(true); g.input.setEnabled(true); g.input.lock();
     fx.showCard(t('c_morning'), '07:30 AM'); await W(2); fx.hideCard(); await fx.fade(0, 1.2);
@@ -48,13 +49,14 @@ export function registerStory(g) {
   fsm.add('night', async () => {
     world.mood('night'); inv.clear(); g.interact.clear(); place(A.nightSpawn, Math.PI, 0); g.locked = false; g.tv.off(); flags().pickups = false;
     fx.showCard(t('c_evening'), '09:12 PM'); await W(2); fx.hideCard(); await fx.fade(0, 1.2);
-    const sofa = H(A.sofa); const seatY = world.settle(sofa, 1.5); sofa.y = seatY;
-    ui.objective('sofa'); g.interact.add({ pos: () => sofa, range: 3, label: () => t('put_items'), enabled: () => !flags().sofa, onUse: async () => { flags().sofa = true;
-      audio.play('pickup', { channel: 'sfx' }); await g.spawnItem('phone', sofa.clone().add(new THREE.Vector3(-0.15, 0, 0)), () => flags().pickups); await g.spawnItem('car_key', sofa.clone().add(new THREE.Vector3(0.12, 0, 0.05)), () => flags().pickups); } });
+    const tt = world.tableTop.clone(); flags().sofa = false; flags().fOpen = false;
+    ui.objective('table'); g.interact.add({ pos: () => tt, range: 3, label: () => t('put_items'), enabled: () => !flags().sofa, onUse: async () => { flags().sofa = true;
+      audio.play('pickup', { channel: 'sfx' }); await g.spawnItem('phone', tt.clone().add(new THREE.Vector3(-0.12, 0.01, 0)), () => flags().pickups); await g.spawnItem('car_key', tt.clone().add(new THREE.Vector3(0.12, 0.01, 0.05)), () => flags().pickups); } });
     await fsm.until(() => flags().sofa);
-    ui.objective('tv2'); const sp = world.H(A.tvScreen.x, 0, A.tvScreen.z);
-    g.interact.add({ pos: () => sp, range: 5, label: () => t('tv_on'), enabled: () => !g.tv.isOn, onUse: () => { g.tv.on(1.4); } }); await fsm.until(() => g.tv.isOn);
-    ui.objective('food'); const fp = H(A.kitchenFood); fp.y = world.settle(fp, 2.2); await g.spawnItem('food', fp); await fsm.until(() => inv.has('food'));
+    g.tv.on(1.4); await W(3); // news bulletin starts, then the player is asked to bring food
+    ui.objective('food'); const fr = world.fridge;
+    g.interact.add({ pos: () => fr.front, range: 2.6, label: () => t('open_fridge'), enabled: () => !flags().fOpen, onUse: async () => { flags().fOpen = true; audio.play('door', { channel: 'sfx', vol: 0.6 }); await g.spawnItem('food', fr.shelf); } });
+    await fsm.until(() => inv.has('food'));
     ui.objective(null); await W(2.2); audio.play('thud', { channel: 'sfx', vol: 1, pos: H(A.thud).setY(1) }); g.tv.glitch(0.6); player.shake(0.6);
     ui.objective('ret'); await fsm.until(() => d2(player.pos, H(A.living)) < 3); ui.objective(null);
     await W(0.8); await g.say(5); await W(0.8);
@@ -77,9 +79,8 @@ export function registerStory(g) {
 
   const drive = { v: 0, go: false };
   fsm.add('drive', async () => {
-    const car = world.car; g.frozen = true; player.root.visible = false; car.add(g.camera); g.camera.position.set(0.38, 1.15, -0.1); g.camera.rotation.set(0, Math.PI, 0); // car forward = +z, camera looks -z so turn it
+    const car = world.car; g.frozen = true; player.root.visible = false; car.add(g.camera); decorateCar(car); g.camera.position.set(P2.seat.x, P2.seat.y, P2.seat.z); g.camera.rotation.set(0, Math.PI, 0); // car forward = +z, camera looks -z so turn it
     audio.play('car_start', { channel: 'sfx' }); await W(2.4); car.userData.hl.forEach((l) => { l.visible = true; }); drive.v = 0; drive.go = true; drive.t = 0;
-    await W(6.5); await fx.fade(1, 2); drive.go = false; audio.stopAmbient(); setTimeout(() => {}, 0); g.setPlaying(false); g.sceneOn = true;
-    $('#end').classList.add('on');
+    await W(6.5); await fx.fade(1, 2); drive.go = false; audio.stopAmbient(); fsm.go('road'); // straight into Part 2: no banner
   }, (dt) => { if (!drive.go) return; drive.t += dt; drive.v = Math.min(14, drive.v + 3 * dt); const car = world.car; car.translateZ(drive.v * dt); g.camera.position.y = 1.15 + Math.sin(drive.t * 9) * 0.006; });
 }

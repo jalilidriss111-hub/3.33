@@ -16,7 +16,7 @@ export class AudioUnlockManager {
     const d = AUDIO[name]; if (!d || this.buf.has(name)) return;
     try { const r = await fetch(PATH + d.url); if (!r.ok) throw 0; const ab = await r.arrayBuffer();
       this.buf.set(name, await new Promise((res, rej) => this.ctx.decodeAudioData(ab, res, rej)));
-    } catch (e) { if (d.fb) this.buf.set(name, this.proc(d.fb)); else console.warn('audio missing', name); }
+    } catch (e) { if (d.alias) { await this.load(d.alias); this.buf.set(name, this.buf.get(d.alias)); } else if (d.fb) this.buf.set(name, this.proc(d.fb)); else console.warn('audio missing', name); }
   }
   loadAll() { return Promise.all(Object.keys(AUDIO).map((n) => this.load(n))); }
   proc(kind) {
@@ -48,7 +48,13 @@ export class AudioUnlockManager {
     if (on && !this.fsH) this.fsH = this.play('footstep', { channel: 'sfx', loop: true, vol: 0.8, rate: 1.05 });
     else if (!on && this.fsH) { this.fsH.stop(0.12); this.fsH = null; }
   }
-  stopAll() { this.stopMenuMusic(0.2); this.stopAmbient(); this.footsteps(false); if (this.voH) this.voH.stop(0.1); }
+  engine(on) { // looped throttle sample (engine.mp3); synth fallback
+    if (on && !this.eng) { const h = this.play('engine', { channel: 'sfx', loop: true, vol: 0.8 }); if (h) { this.eng = { h }; return; } const c = this.ctx, o = c.createOscillator(), o2 = c.createOscillator(), f = c.createBiquadFilter(), g = c.createGain(); o.type = 'sawtooth'; o2.type = 'square'; f.type = 'lowpass'; f.frequency.value = 260; g.gain.value = 0.3;
+      o.connect(f); o2.connect(f); f.connect(g); g.connect(this.ch.sfx); o.start(); o2.start(); this.eng = { o, o2, f, g }; this.setEngine(0); }
+    else if (!on && this.eng) { if (this.eng.h) { this.eng.h.stop(0.5); this.eng = null; return; } const e = this.eng, t = this.ctx.currentTime; this.eng = null; try { e.g.gain.setTargetAtTime(0, t, 0.2); e.o.stop(t + 1); e.o2.stop(t + 1); } catch (x) { /* stopped */ } }
+  }
+  setEngine(k) { if (!this.eng) return; const t = this.ctx.currentTime; if (this.eng.h) { this.eng.h.src.playbackRate.setTargetAtTime(0.75 + Math.min(1.2, k) * 0.7, t, 0.2); return; } this.eng.o.frequency.setTargetAtTime(36 + k * 55, t, 0.1); this.eng.o2.frequency.setTargetAtTime(18 + k * 27, t, 0.1); this.eng.f.frequency.setTargetAtTime(220 + k * 380, t, 0.1); }
+  stopAll() { this.engine(false); this.stopMenuMusic(0.2); this.stopAmbient(); this.footsteps(false); if (this.voH) this.voH.stop(0.1); }
   updateListener(cam) {
     const l = this.ctx.listener, p = cam.getWorldPosition(this._p || (this._p = cam.position.clone())), q = cam.getWorldDirection(this._d || (this._d = cam.position.clone()));
     if (l.positionX) { l.positionX.value = p.x; l.positionY.value = p.y; l.positionZ.value = p.z; l.forwardX.value = q.x; l.forwardY.value = q.y; l.forwardZ.value = q.z; l.upX.value = 0; l.upY.value = 1; l.upZ.value = 0; }

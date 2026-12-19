@@ -5,6 +5,7 @@ export class TVOverlayController {
   constructor(world) {
     this.w = world; this.isOn = false; this.mode = 'off'; this.t = 0;
     this.vid = Object.assign(document.createElement('video'), { src: VIDEO.news, loop: true, muted: true, playsInline: true, preload: 'auto' }); this.vid.setAttribute('webkit-playsinline', '');
+    Object.assign(this.vid.style, { position: 'fixed', left: '0', top: '0', width: '2px', height: '2px', opacity: '0.01', pointerEvents: 'none' }); document.body.appendChild(this.vid);
     this.vtex = new THREE.VideoTexture(this.vid); this.vtex.colorSpace = THREE.SRGBColorSpace; this.vtex.repeat.x = (A.tvScreen.w / A.tvScreen.h) / (16 / 9); this.vtex.offset.x = (1 - this.vtex.repeat.x) / 2; // crop 16:9 to the 4:3 CRT
     this.cv = document.createElement('canvas'); this.cv.width = 96; this.cv.height = 56; this.cx = this.cv.getContext('2d'); this.img = this.cx.createImageData(96, 56);
     this.ctex = new THREE.CanvasTexture(this.cv); this.ctex.colorSpace = THREE.SRGBColorSpace;

@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { S, C, A, CIN } from './config.js';
+const V3 = THREE.Vector3;
 const DBL = new THREE.MeshBasicMaterial({ side: THREE.DoubleSide });
 // Scenes: house / neighborhood / car, auto-generated ray colliders, lighting moods, props.
 export class World {
@@ -29,6 +30,16 @@ export class World {
     const bb = new THREE.Box3().setFromObject(this.city); this.cityBounds = { min: bb.min.clone().addScalar(2), max: bb.max.clone().addScalar(-2) };
     for (const [x, z] of [[-9, -2], [8, -2], [0, 14], [0, -20]]) { const l = new THREE.PointLight(0xffc880, 1.4, 30, 1.5); l.position.set(x, 6, z); this.city.parent.add(l); l.userData.city = true; this.lights.push(l); }
   }
+  async ensureProps() { // fridge (kitchen) + small round table (living room), with colliders
+    if (this.propsG) return; const G = new THREE.Group(); this.propsG = G; this.scene.add(G); G.visible = this.which === 'house';
+    const mkBox = (p, w, h, d) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0), DBL); m.position.copy(p); m.updateMatrixWorld(true); (this.houseCols || []).push(m); };
+    const fp = this.H(A.fridge.x, 0, A.fridge.z), fr = new THREE.Group(), fm = await this.assets.clone('fridge'), k = 1.75 / 21.5;
+    if (fm) { fm.scale.setScalar(k); fm.position.y = 0.09 * k; fr.add(fm); } else fr.add(new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.75, 0.8).translate(0, 0.87, 0), new THREE.MeshStandardMaterial({ color: 0xcccccc })));
+    fr.position.copy(fp); G.add(fr); mkBox(fp, 0.9, 1.8, 0.9); this.fridge = { front: fp.clone().add(new V3(0.2, 1, 0.9)), shelf: fp.clone().add(new V3(0.6, 0.78, 0.7)) };
+    const tp = this.H(A.table.x, 0, A.table.z), tg = new THREE.Group(), tm = await this.assets.clone('table'), tk = 0.8 / 2.01;
+    if (tm) { tm.scale.setScalar(tk); tm.position.y = -0.02 * tk; tg.add(tm); } else tg.add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.4, 16).translate(0, 0.2, 0), new THREE.MeshStandardMaterial({ color: 0x777777 })));
+    tg.position.copy(tp); G.add(tg); mkBox(tp, 0.8, 0.4, 0.8); this.tableTop = tp.clone().setY(0.39);
+  }
   async ensureCinema() {
     if (this.cinema) return; const g = await this.assets.model('cinema'); this.cinemaOK = !!g; this.cinema = new THREE.Group(); if (g) this.cinema.add(g.scene);
     const v = document.getElementById('cutVid'), tex = new THREE.VideoTexture(v); tex.colorSpace = THREE.SRGBColorSpace;
@@ -45,11 +56,11 @@ export class World {
     this.scene.add(this.car); this.car.visible = false;
   }
   show(which) {
-    if (this.cinema) this.cinema.visible = which === 'cinema'; if (this.house) this.house.visible = which === 'house'; if (this.city) this.city.visible = which === 'city'; if (this.car && which !== 'city') this.car.visible = false;
+    if (this.propsG) this.propsG.visible = which === 'house'; if (this.cinema) this.cinema.visible = which === 'cinema'; if (this.house) this.house.visible = which === 'house'; if (this.city) this.city.visible = which === 'city'; if (this.car && which !== 'city') this.car.visible = false;
     this.lights.forEach((l) => { l.visible = (l.userData.house && which === 'house') || (l.userData.city && which === 'city'); });
-    this.cols = (which === "house" ? this.houseCols : which === "city" ? this.cityCols : []) || []; this.bounds = which === 'city' ? this.cityBounds : null; this.which = which;
+    this.cols = (which === "house" ? this.houseCols : which === "city" ? this.cityCols : which === "road" ? this.roadCols : []) || []; this.bounds = which === 'city' ? this.cityBounds : which === 'road' ? this.roadBounds : null; if (this.roadGroup) this.roadGroup.visible = which === 'road'; this.which = which;
   }
-  mood(m) { const sc = this.scene; const night = m === 'night' || m === 'cinema', out = m === 'outside';
+  mood(m) { const sc = this.scene; if (m === 'road') { sc.background = new THREE.Color(0x0b0f14); sc.fog = new THREE.FogExp2(0x0b0f14, 0.05); this.amb.intensity = 0.45; this.moon.intensity = 0.5; this.moon.position.set(-20, 40, 10); return; } const night = m === 'night' || m === 'cinema', out = m === 'outside';
     sc.background = new THREE.Color(out ? 0x06080d : night ? 0x030304 : 0x141a22); sc.fog = new THREE.FogExp2(out ? 0x0a0d14 : night ? 0x040405 : 0x10151c, out ? 0.03 : 0.05);
     this.amb.intensity = m === 'cinema' ? 0.15 : out ? 0.55 : night ? 0.6 : 0.9; this.moon.intensity = out ? 0.7 : 0; this.moon.position.set(-20, 40, 10); }
   hit(o, d, far) { this.ray.set(o, d); this.ray.far = far; const r = this.ray.intersectObjects(this.cols, false); return r[0] || null; }
