@@ -47,16 +47,17 @@ export const CIN = { seat: { x: -69.5, y: 1.09, z: -27.45 }, screen: { cx: -69.4
 export const C = { spawn: { x: -9, z: -2 }, car: { x: 8, z: -2, yaw: Math.PI / 2 }, driveDist: 70 };
 
 export const EYE_OFFSET = [0, 0.04, -0.06];   // from head joint to eyes (player root space)
-export const DEFAULTS = { lang: 'en', master: 1, menu: 0.35, ambient: 0.35, voice: 0.9, sfx: 0.6, sens: 1, dpr: 1, bob: true, bright: 1, grain: 0.12, grainRes: 128, scan: 0.1, vig: 0.75 };
+export const DEFAULTS = { lang: 'en', master: 1, menu: 0.35, ambient: 0.35, voice: 0.9, sfx: 0.6, sens: 1, dpr: 'auto', bob: true, bright: 1, grain: 0.16, grainRes: 160, scan: 0.14, vig: 0.75 };
 
 // ---- PART 2 (road units = metres; s = distance along path, lat = metres to the RIGHT of the centre line)
 export const P2 = {
   models: { gendarme: 'models/gendarme.glb', gendarmeCar: 'models/gendarme_car.glb' },   // (also listed in MODELS above)
   path: [[19.95, -56], [14.2, -48], [10.75, -40], [8.75, -32], [7.65, -24], [6.45, -16], [5.05, -8], [2.85, 0], [-0.1, 8], [-4.6, 16], [-10, 24], [-14.85, 32], [-19.2, 40], [-22.45, 48], [-23.7, 56], [-23.35, 64], [-22.8, 72], [-21.6, 88], [-20.45, 104], [-20, 112]],
   lane: 3, speed: 10, seat: { x: 0.38, y: 1.17, z: -0.12 },        // driver seat (car.glb local, LHD: +x = left)
-  phoneAt: 14, phoneSec: 3.5, crashS: 118, monsterGap: 18, crashLat: 8.4,
+  phoneAt: 14, phoneSec: 5.5, crashS: 118, monsterGap: 24, crashLat: 8.4,
   crashTrees: [[113, 9.2], [115.5, 10.6], [110.8, 10.8]],            // [s, lat]
-  trees: { step: 5.5, latMin: 8.5, latMax: 16.5, seed: 7, maxCount: 90 },
-  shadows: false,
+  trees: { step: 3.2, latMin: 8, latMax: 17, seed: 7 },
   gendCar: { s: 150, lat: 6.6, length: 4.4, seat: { x: 0.37, y: 1.2, z: -0.1 } },   // parked gendarme car placement + driver seat
-  gendarme: { height: 1.78, side: 1.9, fwd: 0.4, yawOff: 0 },        
+  gendarme: { height: 1.78, side: 1.9, fwd: 0.4, yawOff: 0 },        // standing spot beside crashed car (local to car)
+  lightbarSpeed: 4.0,
+};
