@@ -3,7 +3,7 @@ export const CANCEL = Symbol('cancel');
 export class StateMachine {
   constructor() { this.states = {}; this.name = ''; this.token = 0; this.timers = []; this.upd = null; }
   add(name, enter, update) { this.states[name] = { enter, update }; }
-  go(name, ...a) { this.token++; this.timers.length = 0; this.name = name; const s = this.states[name]; this.upd = s.update || null;
+  go(name, ...a) { this.token++; this.timers.length = 0; this.name = name; const s = this.states[name]; if (!s) { console.error('Unknown state: ' + name); return; } this.upd = s.update || null;
     Promise.resolve().then(() => s.enter(...a)).catch((e) => { if (e !== CANCEL) console.error(e); }); }
   _t(o) { const tok = this.token; return new Promise((res, rej) => { o.done = () => (tok === this.token ? res() : rej(CANCEL)); this.timers.push(o); }); }
   wait(sec) { return this._t({ t: sec }); }

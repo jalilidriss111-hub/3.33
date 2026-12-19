@@ -47,7 +47,7 @@ export const CIN = { seat: { x: -69.5, y: 1.09, z: -27.45 }, screen: { cx: -69.4
 export const C = { spawn: { x: -9, z: -2 }, car: { x: 8, z: -2, yaw: Math.PI / 2 }, driveDist: 70 };
 
 export const EYE_OFFSET = [0, 0.04, -0.06];   // from head joint to eyes (player root space)
-export const DEFAULTS = { lang: 'en', master: 1, menu: 0.35, ambient: 0.35, voice: 0.9, sfx: 0.6, sens: 1, dpr: 'auto', bob: true, bright: 1 };
+export const DEFAULTS = { lang: 'en', master: 1, menu: 0.35, ambient: 0.35, voice: 0.9, sfx: 0.6, sens: 1, dpr: 'auto', bob: true, bright: 1, grain: 0.16, grainRes: 160, scan: 0.14, vig: 0.75 };
 
 // ---- PART 2 (road units = metres; s = distance along path, lat = metres to the RIGHT of the centre line)
 export const P2 = {

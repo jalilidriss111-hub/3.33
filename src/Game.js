@@ -16,6 +16,7 @@ import { UI } from './UI.js';
 import { PauseMenu, MainMenu } from './PauseMenu.js';
 import { buildItem } from './items.js';
 import { registerStory } from './Story.js';
+import { registerPart2 } from './Part2Controller.js';
 const $ = (s) => document.querySelector(s);
 
 export class Game {
@@ -28,7 +29,7 @@ export class Game {
     this.audio = new AudioUnlockManager(Settings); this.assets = new AssetLoader(); this.input = new InputManager();
     this.fsm = new StateMachine(); this.fx = new SceneTransition(this.fsm); this.ui = new UI(); this.subs = new SubtitleManager();
     this.player = new CameraFPController(this.camera, Settings); this.scene.add(this.player.root); this.world = new World(this); this.interact = new Interactables(this.camera);
-    this.inv = new InventoryInspectSystem(this); this.pauseMenu = new PauseMenu(this); this.menu = new MainMenu(this); this.tv = new TVOverlayController(this.world); this.frozen = false;
+    this.inv = new InventoryInspectSystem(this); this.pauseMenu = new PauseMenu(this); this.menu = new MainMenu(this); this.tv = new TVOverlayController(this.world); this.frozen = false; this.hooks = []; this.resetters = [];
     this.flash = new THREE.SpotLight(0xfff0d0, 0, 22, 0.5, 0.45, 1.2); this.flash.position.set(0.12, -0.08, 0); this.flash.target.position.set(0, 0, -5); this.camera.add(this.flash, this.flash.target);
     this.player.onJump = () => this.audio.play('jump', { channel: 'sfx' });
     this.applySettings(); addEventListener('resize', () => this.resize()); this.resize();
@@ -40,13 +41,13 @@ export class Game {
     this.audio.onUnlock(() => { if (this.fsm.name === 'menu') this.audio.playMenuMusic(); });
     this.audio.loadAll().then(() => { if (this.audio.unlocked && this.fsm.name === 'menu' && !this.audio.menuH) this.audio.playMenuMusic(); });
     addEventListener('pointerdown', () => { const m = $('#menuVid'); if (m.paused && this.menu.open) m.play().catch(() => {}); });
-    this.grain(); registerStory(this); $('#loading').classList.remove('on');
+    this.grain(); registerStory(this); registerPart2(this); $('#loading').classList.remove('on');
     this.renderer.setAnimationLoop(() => this.tick()); this.toMenu(true);
   }
   resize() { const w = innerWidth, h = innerHeight; this.renderer.setPixelRatio(this.dpr()); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
   dpr() { const d = Settings.v.dpr; return d === 'auto' ? Math.min(devicePixelRatio || 1, 1.5) : Math.min(devicePixelRatio || 1, +d); }
-  applySettings() { this.audio.applySettings(); this.renderer.toneMappingExposure = Settings.v.bright; this.resize(); }
-  grain() { const c = $('#grain'), x = c.getContext('2d'); c.width = 160; c.height = 90; const im = x.createImageData(160, 90); this._gr = () => { const d = im.data; for (let i = 0; i < d.length; i += 4) { d[i] = d[i + 1] = d[i + 2] = Math.random() * 255; d[i + 3] = 40; } x.putImageData(im, 0, 0); }; this._gt = 0; }
+  applySettings() { const st = document.documentElement.style; st.setProperty('--vig', Settings.v.vig); st.setProperty('--scan', Settings.v.scan); this.audio.applySettings(); this.renderer.toneMappingExposure = Settings.v.bright; this.resize(); }
+  grain() { const c = $('#grain'), x = c.getContext('2d'); this._gcfg = () => { const w = Settings.v.grainRes | 0 || 160, h = Math.round(w * 9 / 16); if (c.width !== w) { c.width = w; c.height = h; this._im = x.createImageData(w, h); } }; this._gcfg(); this._gr = () => { this._gcfg(); const im = this._im, d = im.data, a = Math.round(Settings.v.grain * 255); for (let i = 0; i < d.length; i += 4) { d[i] = d[i + 1] = d[i + 2] = Math.random() * 255; d[i + 3] = a; } x.putImageData(im, 0, 0); }; this._gt = 0; }
   tick() {
     const dt = Math.min(this.clock.getDelta(), 0.05); this._gt += dt; if (this._gt > 0.08 && !this.paused) { this._gt = 0; this._gr(); }
     if (!this.paused) {
@@ -57,7 +58,7 @@ export class Game {
         this.audio.footsteps(this.player.moving && !this.locked); this.audio.updateListener(this.camera);
         if (this.debug) { const p = this.player.pos; $('#dbg').textContent = `house cm x:${(p.x / S.house).toFixed(0)} z:${(p.z / S.house).toFixed(0)}  world ${p.x.toFixed(1)},${p.y.toFixed(2)},${p.z.toFixed(1)}`; }
       }
-      this.world.update(dt); if (this.tv) this.tv.update(dt);
+      this.world.update(dt); if (this.tv) this.tv.update(dt); for (const f of this.hooks) f(dt);
     }
     if (this.sceneOn) this.renderer.render(this.scene, this.camera);
   }
@@ -81,7 +82,7 @@ export class Game {
   }
   async dropItem(id) { const f = new THREE.Vector3(-Math.sin(this.player.yaw), 0, -Math.cos(this.player.yaw)), p = this.player.pos.clone().addScaledVector(f, 0.9); p.y = this.world.settle(p, this.player.pos.y + 1.5); await this.spawnItem(id, p); }
   clearRun() {
-    this.audio.stopAll(); this.subs.clear(); this.fx.hideCard(); this.fx.set(0); this.interact.clear(); this.inv.clear(); this.flags = {}; this.frozen = false; this.ui.wakePhone(false); this.ui.objective(null); this.ui.clock('');
+    this.audio.stopAll(); this.resetters.forEach((f) => f()); this.subs.clear(); this.fx.hideCard(); this.fx.set(0); this.interact.clear(); this.inv.clear(); this.flags = {}; this.frozen = false; this.ui.wakePhone(false); this.ui.objective(null); this.ui.clock('');
     $('#end').classList.remove('on'); $('#cut').classList.remove('on'); $('#cutVid').pause();
     if (this.tv) this.tv.off(); this.player.pivot.add(this.camera); this.camera.position.set(0, 0, 0); this.camera.rotation.set(0, 0, 0); this.player.root.visible = true;
     for (const o of this.scene.children.filter((c) => c.userData.prop)) this.scene.remove(o);

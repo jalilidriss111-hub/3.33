@@ -9,10 +9,10 @@ export class PauseMenu {
     this.sliders(); this.bind(); this.langBtns();
   }
   sliders() {
-    const box = $('#sliders'); const rows = [['master', 'master', 0, 1], ['menu', 'menumusic', 0, 1], ['ambient', 'ambient', 0, 1], ['voice', 'voice', 0, 1], ['sfx', 'sfx', 0, 1], ['sens', 'sens', 0.3, 2.5], ['bright', 'bright', 0.6, 1.8]];
+    const box = $('#sliders'); const rows = [['master', 'master', 0, 1], ['menu', 'menumusic', 0, 1], ['ambient', 'ambient', 0, 1], ['voice', 'voice', 0, 1], ['sfx', 'sfx', 0, 1], ['sens', 'sens', 0.3, 2.5], ['bright', 'bright', 0.6, 1.8], ['grain', 'grain', 0, 0.6], ['grainRes', 'grainres', 60, 480], ['scan', 'scan', 0, 0.5], ['vig', 'vig', 0, 1]];
     for (const [k, lab, mn, mx] of rows) { const r = document.createElement('label'); r.className = 'row'; r.innerHTML = `<span data-i18n="${lab}"></span><input type="range" min="${mn}" max="${mx}" step="0.01">`;
       const i = r.querySelector('input'); i.value = Settings.v[k]; i.oninput = () => { Settings.set(k, +i.value); this.g.applySettings(); }; box.appendChild(r); }
-    const d = document.createElement('label'); d.className = 'row'; d.innerHTML = '<span data-i18n="dprcap"></span><select><option value="auto" data-i18n="auto"></option><option value="1">1x</option><option value="1.5">1.5x</option><option value="2">2x</option></select>';
+    const d = document.createElement('label'); d.className = 'row'; d.innerHTML = '<span data-i18n="dprcap"></span><select><option value="auto" data-i18n="auto"></option><option value="0.75">0.75x</option><option value="1">1x</option><option value="1.5">1.5x</option><option value="2">2x</option></select>';
     const s = d.querySelector('select'); s.value = Settings.v.dpr; s.onchange = () => { Settings.set('dpr', s.value); this.g.applySettings(); }; box.appendChild(d);
     const b = document.createElement('label'); b.className = 'row'; b.innerHTML = '<span data-i18n="headbob"></span><input type="checkbox">'; const c = b.querySelector('input'); c.checked = Settings.v.bob; c.onchange = () => Settings.set('bob', c.checked); box.appendChild(b); applyDOM();
   }

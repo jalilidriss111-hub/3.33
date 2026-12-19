@@ -14,7 +14,8 @@ export class TVOverlayController {
     this.mesh.position.copy(world.H(A.tvScreen.x, A.tvScreen.y, A.tvScreen.z)); this.mesh.rotation.y = Math.PI; this.mesh.visible = false; world.scene.add(this.mesh);
     this.light = new THREE.PointLight(0x9fc4ff, 0, 7, 1.8); this.light.position.copy(this.mesh.position).add(new THREE.Vector3(0, 0.1, -0.7)); world.scene.add(this.light);
   }
-  on(withStatic = 1.2) { this.isOn = true; this.mesh.visible = true; this.setMode('static'); this.t = withStatic; this.vid.play().catch(() => {}); this.voice = this.w.g.audio.play('news_voice', { channel: 'voice', pos: this.mesh.position }); }
+  on(withStatic = 1.2) { this.isOn = true; this.mesh.visible = true; this.setMode('static'); this.t = withStatic; this.vid.currentTime = 0; this.vid.play().catch(() => {}); this.voiceT = 0; }
+  startVoice() { const a = this.w.g.audio; if (this.voice) this.voice.stop(0.05); this.voice = a.play('news_voice', { channel: 'voice', vol: 1.8 }) || a.play('news_voice', { channel: 'sfx', vol: 1.8 }); }
   setMode(m) { this.mode = m; this.mat.map = m === 'video' ? this.vtex : this.ctex; this.mat.needsUpdate = true; }
   glitch(sec = 0.5) { if (!this.isOn) return; this.setMode('static'); this.t = sec; }
   off() { if (this.voice) { this.voice.stop(0.2); this.voice = null; } this.isOn = false; this.mesh.visible = false; this.light.intensity = 0; this.vid.pause(); }
@@ -22,7 +23,7 @@ export class TVOverlayController {
   update(dt) {
     if (!this.isOn) return;
     if (this.mode === 'static') { const d = this.img.data; for (let i = 0; i < d.length; i += 4) { const v = Math.random() * 255; d[i] = d[i + 1] = d[i + 2] = v; d[i + 3] = 255; } this.cx.putImageData(this.img, 0, 0); this.ctex.needsUpdate = true;
-      if ((this.t -= dt) <= 0) this.setMode('video'); }
+      if ((this.t -= dt) <= 0) { this.setMode('video'); this.startVoice(); } }
     this.light.intensity = (this.mode === 'static' ? 1.4 : 0.9) * (0.85 + Math.random() * 0.3);
   }
 }

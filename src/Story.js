@@ -55,7 +55,7 @@ export function registerStory(g) {
     await fsm.until(() => flags().sofa);
     g.tv.on(1.4); await W(3); // news bulletin starts, then the player is asked to bring food
     ui.objective('food'); const fr = world.fridge;
-    g.interact.add({ pos: () => fr.front, range: 2.6, label: () => t('open_fridge'), enabled: () => !flags().fOpen, onUse: async () => { flags().fOpen = true; audio.play('door', { channel: 'sfx', vol: 0.6 }); await g.spawnItem('food', fr.shelf); } });
+    g.interact.add({ pos: () => fr.front, range: 2.6, label: () => t('open_fridge'), enabled: () => !flags().fOpen, onUse: async () => { flags().fOpen = true; audio.play('door', { channel: 'sfx', vol: 0.6 }); await world.fridgeOpen(); await g.spawnItem('food', fr.shelf); } });
     await fsm.until(() => inv.has('food'));
     ui.objective(null); await W(2.2); audio.play('thud', { channel: 'sfx', vol: 1, pos: H(A.thud).setY(1) }); g.tv.glitch(0.6); player.shake(0.6);
     ui.objective('ret'); await fsm.until(() => d2(player.pos, H(A.living)) < 3); ui.objective(null);

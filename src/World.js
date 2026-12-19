@@ -34,15 +34,20 @@ export class World {
     if (this.propsG) return; const G = new THREE.Group(); this.propsG = G; this.scene.add(G); G.visible = this.which === 'house';
     const mkBox = (p, w, h, d) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d).translate(0, h / 2, 0), DBL); m.position.copy(p); m.updateMatrixWorld(true); (this.houseCols || []).push(m); };
     const fp = this.H(A.fridge.x, 0, A.fridge.z), fr = new THREE.Group(), fm = await this.assets.clone('fridge'), k = 1.75 / 21.5;
-    if (fm) { fm.scale.setScalar(k); fm.position.y = 0.09 * k; fr.add(fm); } else fr.add(new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.75, 0.8).translate(0, 0.87, 0), new THREE.MeshStandardMaterial({ color: 0xcccccc })));
+    if (fm) { fm.updateMatrixWorld(true); const bb = new THREE.Box3(), cc = new THREE.Vector3(), door = [], body = new THREE.Box3();
+      fm.traverse((o) => { if (!o.isMesh) return; bb.setFromObject(o); bb.getCenter(cc); if (cc.x > 5.2) door.push(o); else body.expandByObject(o); });
+      const pv = new THREE.Group(); pv.position.set(body.max.x, 0, body.max.z - 0.1); fm.add(pv); pv.updateMatrixWorld(true); door.forEach((o) => pv.attach(o)); pv.rotation.y = -Math.PI * 0.75; this.fridgeDoor = pv; // closed
+      fm.scale.setScalar(k); fm.position.y = 0.09 * k; fr.add(fm); } else fr.add(new THREE.Mesh(new THREE.BoxGeometry(0.8, 1.75, 0.8).translate(0, 0.87, 0), new THREE.MeshStandardMaterial({ color: 0xcccccc })));
     fr.position.copy(fp); G.add(fr); mkBox(fp, 0.9, 1.8, 0.9); this.fridge = { front: fp.clone().add(new V3(0.2, 1, 0.9)), shelf: fp.clone().add(new V3(0.6, 0.78, 0.7)) };
     const tp = this.H(A.table.x, 0, A.table.z), tg = new THREE.Group(), tm = await this.assets.clone('table'), tk = 0.8 / 2.01;
     if (tm) { tm.scale.setScalar(tk); tm.position.y = -0.02 * tk; tg.add(tm); } else tg.add(new THREE.Mesh(new THREE.CylinderGeometry(0.4, 0.4, 0.4, 16).translate(0, 0.2, 0), new THREE.MeshStandardMaterial({ color: 0x777777 })));
     tg.position.copy(tp); G.add(tg); mkBox(tp, 0.8, 0.4, 0.8); this.tableTop = tp.clone().setY(0.39);
   }
+  fridgeOpen(sec = 0.9) { const d = this.fridgeDoor; if (!d) return Promise.resolve(); return this.g.fsm.anim(sec, (p) => { d.rotation.y = -Math.PI * 0.75 * (1 - p); }); }
   async ensureCinema() {
     if (this.cinema) return; const g = await this.assets.model('cinema'); this.cinemaOK = !!g; this.cinema = new THREE.Group(); if (g) this.cinema.add(g.scene);
-    const v = document.getElementById('cutVid'), tex = new THREE.VideoTexture(v); tex.colorSpace = THREE.SRGBColorSpace;
+    const v = document.getElementById('cutVid'); this.cinVid = v; this.cinCv = document.createElement('canvas'); this.cinCv.width = 640; this.cinCv.height = 360; this.cinCx = this.cinCv.getContext('2d'); this.cinCx.fillStyle = '#9ab'; this.cinCx.fillRect(0, 0, 640, 360);
+    const tex = this.cinTex = new THREE.CanvasTexture(this.cinCv); tex.colorSpace = THREE.SRGBColorSpace;
     const h = CIN.screen.h, scr = new THREE.Mesh(new THREE.PlaneGeometry(h * 16 / 9, h), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false }));
     scr.position.set(CIN.screen.cx, CIN.screen.cy, CIN.screen.z + 0.03); scr.rotation.y = Math.PI; this.cinema.add(scr);
     const l = new THREE.PointLight(0xaec8ff, 5, 14, 1.5); l.position.set(CIN.screen.cx, CIN.screen.cy, CIN.screen.z - 1.2); this.cinema.add(l, new THREE.HemisphereLight(0x556070, 0x111114, 0.9)); this.cinemaLight = l;
@@ -66,5 +71,5 @@ export class World {
   hit(o, d, far) { this.ray.set(o, d); this.ray.far = far; const r = this.ray.intersectObjects(this.cols, false); return r[0] || null; }
   groundY(x, y, z) { this._o = this._o || new THREE.Vector3(); this._d = this._d || new THREE.Vector3(0, -1, 0); this._o.set(x, y, z); const h = this.hit(this._o, this._d, 4); return h ? h.point.y : null; }
   settle(p, fromY = 3) { const h = this.hit(new THREE.Vector3(p.x, fromY, p.z), new THREE.Vector3(0, -1, 0), 10); return h ? h.point.y : p.y; }
-  update(dt) { this.t += dt; if (this.cinemaLight) this.cinemaLight.intensity = 4 + Math.random() * 2; const f = this.lights[1]; if (f && f.userData.house) f.intensity = f.userData.base * (Math.random() < 0.04 ? 0.2 : 1); }
+  update(dt) { this.t += dt; if (this.cinema && this.cinema.visible && this.cinVid.readyState >= 2) { try { this.cinCx.drawImage(this.cinVid, 0, 0, 640, 360); this.cinTex.needsUpdate = true; } catch (e) { /* ignore */ } } if (this.cinemaLight) this.cinemaLight.intensity = 4 + Math.random() * 2; const f = this.lights[1]; if (f && f.userData.house) f.intensity = f.userData.base * (Math.random() < 0.04 ? 0.2 : 1); }
 }
