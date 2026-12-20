@@ -32,7 +32,7 @@ export class CameraFPController {
     if (!locked) { this.yaw -= l.x * sens; this.pitch = clamp(this.pitch - l.y * sens, -1.45, 1.45); }
     const mv = locked ? { x: 0, y: 0 } : input.getMove(), sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
     const wx = mv.x * cy - mv.y * sy, wz = -mv.x * sy - mv.y * cy, k = 1 - Math.exp(-10 * dt);
-    this.vel.x += (wx * SPEED - this.vel.x) * k; this.vel.z += (wz * SPEED - this.vel.z) * k;
+    const sm = SPEED * (this.speedMul ?? 1); this.vel.x += (wx * sm - this.vel.x) * k; this.vel.z += (wz * sm - this.vel.z) * k;
     const sp = Math.hypot(this.vel.x, this.vel.z); this.moveAmt += ((sp > 0.3 ? 1 : 0) - this.moveAmt) * Math.min(1, dt * 8);
     if (sp > 0.02) this.slide(this.vel.x * dt, this.vel.z * dt, world);
     if (world.bounds) { const b = world.bounds; this.pos.x = clamp(this.pos.x, b.min.x, b.max.x); this.pos.z = clamp(this.pos.z, b.min.z, b.max.z); }

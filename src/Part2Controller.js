@@ -29,6 +29,7 @@ export function registerPart2(g) {
   const curve = new THREE.CatmullRomCurve3(P2.path.map(([x, z]) => new V(x, 0, z))); const L = curve.getLength();
   const at = (s, lat = 0) => { const u = Math.max(0, Math.min(1, s / L)), p = curve.getPointAt(u), tg = curve.getTangentAt(u); tg.y = 0; tg.normalize();
     if (s > L) p.addScaledVector(tg, s - L); const r = new V(-tg.z, 0, tg.x); return { p: p.addScaledVector(r, lat), tg, r }; };
+  g.p2 = { R, at, L };
   let rnd = P2.trees.seed; const rand = () => { rnd = (rnd * 16807) % 2147483647; return rnd / 2147483647; };
 
   // ---------- scene (built once, lazily)
@@ -151,6 +152,6 @@ export function registerPart2(g) {
   fsm.add('escape', async () => {
     const gc = R.gcar; g.frozen = true; g.locked = true; g.input.unlock(); g.input.setEnabled(false); ui.show(false); player.root.visible = false; { const i = world.roadCols.indexOf(R.gcarProxy); if (i >= 0) world.roadCols.splice(i, 1); }
     camTo(gc, P2.gendCar.seat); Object.assign(R, { s: P2.gendCar.s, lat: P2.gendCar.lat, latT: P2.lane, yawOff: 0, v: 0, target: 0, shake: 0, watch: false }); setVeh(gc); audio.play('car_start', { channel: 'sfx' }); audio.engine(true); R.driving = true;
-    await W(2.2); R.target = 22; await W(5); await fx.fade(1, 2.2); R.driving = false; audio.engine(false); await W(2.5); g.toMenu();
+    await W(2.2); fsm.go('p3_chase');
   });
 }
