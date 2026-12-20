@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import { P2 } from './config.js';
 import { Settings } from './Settings.js';
-import { Sectors, SECTORS, rngOf } from './p3/Sectors.js';
-import { Weapon } from './p3/Weapon.js';
-import { Stalker, Minors } from './p3/Creatures.js';
-import { Items } from './p3/Items.js';
-import { disposeTree, IS_TOUCH } from './p3/Loader.js';
-import { T, tx, ITEM_NAMES } from './p3/text.js';
+import { Sectors, SECTORS, rngOf } from './P3Sectors.js';
+import { Weapon } from './P3Weapon.js';
+import { Stalker, Minors } from './P3Creatures.js';
+import { Items } from './P3Items.js';
+import { disposeTree, IS_TOUCH } from './P3Loader.js';
+import { T, tx, ITEM_NAMES } from './P3Text.js';
 const V = THREE.Vector3, $ = (s) => document.querySelector(s);
 // PART 3 — "Abandoned Sector": chase + 2nd crash, streamed sectors, sprint/hide, stalker, pistol, 30 items, hints, kill cutscenes, checkpoints.
 export function registerPart3(g) {
