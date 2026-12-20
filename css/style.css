@@ -29,8 +29,8 @@
 h3{letter-spacing:.2em;color:#d6c9ae;text-align:center;margin-bottom:6px}
 button{font:inherit;font-size:18px;letter-spacing:.08em;padding:12px 18px;color:#cfc6b4;background:linear-gradient(#1b1616,#0b0909);border:1px solid #4a3030;cursor:pointer;margin:3px}button:hover:not(:disabled),button.sel{border-color:#a01414;color:#fff;box-shadow:0 0 12px rgba(170,20,20,.5)}button:disabled{opacity:.35}
 .row{display:flex;justify-content:space-between;align-items:center;gap:12px;font:15px Tahoma;padding:4px 0}.row input[type=range]{width:55%;accent-color:#a01414}pre{white-space:pre-wrap;line-height:1.9;font-size:16px}
-#slots{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:10px 0}.slot{height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:12px Tahoma;padding:4px}.slot img{width:56px;height:56px}.slot em{opacity:.4}.slot.sel{border-color:#c11}.slot.eqd{background:#2a0c0c}
-#inv .box{padding:20px;background:#0b0909;border:2px solid #3a2626;width:min(92vw,460px)}.row2{display:flex;justify-content:center;flex-wrap:wrap}#invInfo{text-align:center;min-height:22px;color:#c33;font-size:14px}
+#slots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:6px 0}.slot{height:74px;display:flex;flex-direction:column;align-items:center;justify-content:center;font:12px Tahoma;padding:4px}.slot img{width:40px;height:40px}.slot em{opacity:.4}.slot.sel{border-color:#c11}.slot.eqd{background:#2a0c0c}
+#inv .box{max-height:96vh;overflow:auto;padding:14px;background:#0b0909;border:2px solid #3a2626;width:min(92vw,460px)}.row2{display:flex;justify-content:center;flex-wrap:wrap}#invInfo{text-align:center;min-height:22px;color:#c33;font-size:14px}
 #inspCanvas{background:radial-gradient(#2a1a1a,#050303);border:2px solid #3a2626;touch-action:none;cursor:grab}
 /* HUD */
 #hud{position:fixed;inset:0;z-index:10;pointer-events:none}#hud[hidden]{display:none}#hud>*{position:absolute}
@@ -71,7 +71,7 @@ body[data-device=pc] #stick,body[data-device=pc] #acts{display:none}body[data-de
 #p3msg{position:absolute;left:50%;top:22%;transform:translateX(-50%);max-width:86vw;text-align:center;font-size:clamp(14px,2.4vw,22px);color:#e6dcc4;opacity:0;transition:opacity .4s;text-shadow:0 0 6px #000}#p3msg.on{opacity:1}
 #p3hurt{position:absolute;inset:0;background:radial-gradient(ellipse at center,transparent 30%,#a01010 120%);opacity:0;transition:opacity .15s}
 #p3hide{position:absolute;inset:0;opacity:0;transition:opacity .3s;background:linear-gradient(#000 0 38%,transparent 38% 62%,#000 62%)}#p3hide.on{opacity:.92}
-#p3btns{position:absolute;right:max(200px,calc(env(safe-area-inset-right) + 190px));bottom:max(22px,env(safe-area-inset-bottom));display:grid;grid-template-columns:auto auto;gap:10px;align-items:end;justify-items:center}#p3run.lit{border-color:#b01818;color:#fff;box-shadow:0 0 16px rgba(200,20,20,.8)}
+#p3btns:not(.gun) #p3fire,#p3btns:not(.gun) #p3rel,#p3ammo.off{display:none}#p3btns{position:absolute;right:max(200px,calc(env(safe-area-inset-right) + 190px));bottom:max(22px,env(safe-area-inset-bottom));display:grid;grid-template-columns:auto auto;gap:10px;align-items:end;justify-items:center}#p3run.lit{border-color:#b01818;color:#fff;box-shadow:0 0 16px rgba(200,20,20,.8)}
 #p3btns .hb{pointer-events:auto;width:62px;height:62px}#p3fire{width:78px!important;height:78px!important;border-color:#a22!important;grid-row:span 2}
 body[data-device=pc] #p3btns{display:none}
 #p3pad:not([hidden]),#p3note:not([hidden]){position:absolute;inset:0;display:flex;align-items:center;justify-content:center;background:#000a;pointer-events:auto}
@@ -81,3 +81,5 @@ body[data-device=pc] #p3btns{display:none}
 
 body,button,#p3,#p3 *{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}input{-webkit-user-select:text;user-select:text}#p3 button{touch-action:manipulation}
 #skipBtn{position:fixed;right:max(14px,env(safe-area-inset-right));top:76px;z-index:16;display:none;font-size:15px;padding:8px 16px;background:#000a}#skipBtn.on{display:block}
+
+#p3pad .keys{display:grid;grid-template-columns:repeat(3,64px);gap:6px;justify-content:center;margin:8px 0}#p3pad .keys button{margin:0;padding:12px 0;font-size:20px}#p3disp{font:700 30px 'Courier New',monospace;letter-spacing:.4em;min-height:42px;color:#7fffa0;background:#000;border:1px solid #6a5d49;padding:6px 10px}
