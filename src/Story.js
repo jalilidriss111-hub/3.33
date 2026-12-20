@@ -16,14 +16,13 @@ export function registerStory(g) {
     g.setPlaying(false); fx.set(1); $('#loading').classList.add('on'); $('#loadBar').style.width = '5%'; g.frozen = true;
     await g.assets.preload(['house', 'player', 'phone', 'car_key', 'flashlight', 'cinema', 'fridge', 'table'], (p) => { $('#loadBar').style.width = 5 + p * 90 + '%'; });
     await world.ensureHouse(); await world.ensureCinema(); await world.ensureProps(); player.loadBody(await g.assets.model('player')); $('#loading').classList.remove('on');
-    const cp = world.cinP; await cp.loaded();
     if (world.cinemaOK) { // 3D cinema: player seated, film plays on the real screen
       world.show('cinema'); world.mood('cinema'); g.setPlaying(true); ui.show(false); g.input.setEnabled(false); g.locked = true; player.root.visible = false;
       player.spawn(CIN.seat.x, CIN.seat.y - player.pivot.position.y, CIN.seat.z, Math.PI, 0.03);
-    } else { Object.assign(cp.cv.style, { width: '100%', height: '100%', objectFit: 'contain' }); $('#cut').appendChild(cp.cv); $('#cut').classList.add('on'); }
-    await fx.fade(0, 1.5); cp.play(); const t0 = Date.now(); await fsm.until(() => cp.ended || Date.now() - t0 > 20000);
+    }
+    await fx.fade(0, 1.5); await W(11);                                        // empty flickering screen, then the laugh
     audio.play('growl', { channel: 'sfx', vol: 0.5 }); audio.play('cinema_laugh', { channel: 'sfx' }); await W(2.6); await fx.fade(1, 1.2);
-    $('#cut').classList.remove('on'); if (cp.cv.parentNode === $('#cut')) $('#cut').removeChild(cp.cv); player.root.visible = true; fsm.go('bedroom');
+    $('#cut').classList.remove('on'); player.root.visible = true; fsm.go('bedroom');
   });
 
   fsm.add('bedroom', async () => {
@@ -43,7 +42,15 @@ export function registerStory(g) {
     await g.say(4); await fx.fade(1, 1.2); g.tv.off(); fsm.go('night');
   });
 
+  fsm.add('resume', async (sv) => { // continue from the saved checkpoint
+    g.setPlaying(false); fx.set(1); $('#loading').classList.add('on'); $('#loadBar').style.width = '5%'; g.frozen = true; const night = sv.k === 'night';
+    await g.assets.preload(night ? ['house', 'player', 'phone', 'car_key', 'flashlight', 'fridge', 'table'] : ['player'], (p) => { $('#loadBar').style.width = 5 + p * 90 + '%'; });
+    if (night) { await world.ensureHouse(); await world.ensureProps(); } player.loadBody(await g.assets.model('player')); $('#loading').classList.remove('on');
+    if (night) { world.show('house'); g.frozen = false; g.setPlaying(true); ui.show(true); g.input.setEnabled(true); g.input.lock(); player.root.visible = true; }
+    fsm.go(night ? 'night' : sv.k === 'road' ? 'road' : 'p3_arrive', sv); });
+
   fsm.add('night', async () => {
+    g.save({ k: 'night' });
     world.mood('night'); inv.clear(); g.interact.clear(); place(A.nightSpawn, Math.PI, 0); g.locked = false; g.tv.off(); flags().pickups = false;
     fx.showCard(t('c_evening'), '09:12 PM'); await W(2); fx.hideCard(); await fx.fade(0, 1.2);
     const tt = world.tableTop.clone(); flags().sofa = false; flags().fOpen = false;

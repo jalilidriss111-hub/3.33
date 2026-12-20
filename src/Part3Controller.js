@@ -22,7 +22,7 @@ export function registerPart3(g) {
   const msg = (txt, sec = 3.2) => { const e = $('#p3msg'); e.textContent = txt; e.classList.add('on'); clearTimeout(msg.t); msg.t = setTimeout(() => e.classList.remove('on'), sec * 1000); };
   const setObj = (txt) => { ui.okey = null; ui.obj.textContent = txt ? '› ' + txt : ''; ui.obj.classList.toggle('on', !!txt); };
   const press = (id, on, off) => { const b = $(id); b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); b.classList.add('on'); if (P.active && !g.paused) on(); }); const u = () => { b.classList.remove('on'); off && off(); }; ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, u)); };
-  press('#p3fire', () => { P.fireQ = true; }); press('#p3rel', () => { P.reloadQ = true; }); press('#p3run', () => { P.sprintBtn = true; }, () => { P.sprintBtn = false; });
+  press('#p3fire', () => { P.fireQ = true; }); press('#p3rel', () => { P.reloadQ = true; }); press('#p3run', () => { P.sprintBtn = !P.sprintBtn; $('#p3run').classList.toggle('lit', P.sprintBtn); });
   $('#game').addEventListener('mousedown', (e) => { if (e.button === 0 && P.active && g.input.device === 'pc' && g.input.locked && !g.paused) P.fireQ = true; });
   const noteEl = $('#p3note'); $('#p3nx').onclick = () => { noteEl.hidden = true; g.locked = false; g.input.setEnabled(true); g.input.lock(); };
   const showNote = (txt) => { noteEl.querySelector('p').textContent = txt; $('#p3nx').textContent = tx(T.close); noteEl.hidden = false; g.input.setEnabled(false); g.input.unlock(); };
@@ -34,7 +34,7 @@ export function registerPart3(g) {
   // ---------------- helpers
   const camPos = () => g.camera.getWorldPosition(new V()), camDir = () => g.camera.getWorldDirection(new V());
   const fwd = () => new V(-Math.sin(player.yaw), 0, -Math.cos(player.yaw));
-  const mood = (def) => { const sc = world.scene, c = 0x05070a; sc.background = new THREE.Color(c); sc.fog = new THREE.FogExp2(c, def.fog * (IS_TOUCH ? 1.15 : 1)); world.amb.intensity = 0.55; world.moon.intensity = 0.4; world.moon.position.set(-30, 50, 20); };
+  const mood = (def) => { const sc = world.scene, c = 0x080b10; sc.background = new THREE.Color(c); sc.fog = new THREE.FogExp2(c, def.fog * (IS_TOUCH ? 1.15 : 1)); world.amb.intensity = 1.1; world.moon.intensity = 0.7; world.moon.position.set(-30, 50, 20); };
   const noise = (r) => stalker.hear(player.pos, r);
   function hurt(n) { if (P.dead || P.busy) return; P.hp -= n; bars(); const h = $('#p3hurt'); h.style.opacity = 0.55; setTimeout(() => { h.style.opacity = 0; }, 160); player.shake(0.3); audio.play('growl', { channel: 'sfx', vol: 0.35 }); if (P.hp <= 0) kill('corridor'); }
   const makeCp = (pos = player.pos, yaw = player.yaw) => { P.cp = { idx: P.idx, pos: pos.clone(), yaw }; };
@@ -43,11 +43,11 @@ export function registerPart3(g) {
     const s = await sectors.build(idx, rngOf(P.seed + idx * 101)); P.idx = idx; P.cur = s; const rng = rngOf(P.seed * 7 + idx * 13); sectors.activate(s); mood(s.def); items.setup(s, idx, rng); minors.setup(s, rng); minors.alive = true;
     g.interact.clear(); player.spawn(s.start.x, 0, s.start.z, -Math.PI / 2, 0); player.lastGround = world.settle(player.pos, 6) || 0; player.pos.y = player.lastGround; player.root.visible = false;
     for (const h of s.hides) g.interact.add({ pos: () => new V(h.pos.x, player.pos.y + 1, h.pos.z), range: 1.9, label: () => tx(P.hidden === h ? T.leave : T.hide), onUse: () => toggleHide(h) });
-    if (s.def.need.length || s.def.locker) g.interact.add({ pos: () => new V(s.gateX - 1.4, player.pos.y + 1, 0), range: 3.4, enabled: () => !s.doorOpen && s.def.need.length > 0, label: () => tx(T.gate), onUse: () => useGate(s) });
+    if (s.def.need.length || s.def.locker) g.interact.add({ pos: () => new V(s.gateX - 1.4, player.pos.y + 1, s.gateZ), range: 3.8, enabled: () => !s.doorOpen && s.def.need.length > 0, label: () => tx(T.gate), onUse: () => useGate(s) });
     if (s.def.locker) g.interact.add({ pos: () => new V(s.lockerPos.x, player.pos.y + 1, s.lockerPos.z), range: 2.2, enabled: () => !items.has('master_key'), label: () => tx(T.locker), onUse: () => useLocker() });
     P.wallDone = false; P.chase = false; P.endGate = false; stalker.despawn(); stalker.scripted = false; await stalker.load();
     if (idx >= 2) { const wp = s.waypoints[Math.floor(rng() * s.waypoints.length)] || s.gate; stalker.spawn(wp, 'patrol'); }
-    makeCp(); setObj(tx(T.obj[s.def.id])); progress(); updBag(); bars(); if (!first) msg(tx(T.safe), 2.5); }
+    makeCp(); setObj(tx(T.obj[s.def.id])); progress(); updBag(); bars(); g.save({ k: 'p3', idx, mag: weapon.mag, reserve: weapon.reserve }); if (!first) msg(tx(T.safe), 2.5); }
   async function advance() {
     if (P.busy) return; P.busy = true; g.locked = true; const next = P.idx + 1; const wasChase = P.chase; audio.play('door', { channel: 'sfx', vol: 0.9 }); await fx.fade(1, 0.6); stalker.despawn(); minors.clear(); items.clear(); P.hidden = null; $('#p3hide').classList.remove('on');
     if (next >= SECTORS.length) return finish(); $('#loading').classList.add('on'); await enter(next); $('#loading').classList.remove('on'); g.locked = false; await fx.fade(0, 0.9); P.busy = false; if (wasChase) msg(tx(T.safe), 3); }
@@ -71,13 +71,13 @@ export function registerPart3(g) {
     if (!P.active) return; P.t += dt; const s = P.cur; if (!s || P.busy) { weapon.update(dt); return; } const pl = player.pos;
     sectors.update(dt, pl); items.update(dt, pl); minors.update(dt, pl, hurt); ctx.hidden = !!P.hidden; ctx.hideAt = P.hidden ? P.hidden.pos : null; ctx.waypoints = s.waypoints; ctx.stalk = P.chase ? 0.9 : 1; stalker.update(dt, ctx); weapon.update(dt);
     // sprint / stamina
-    const k = g.input.keys, mv = g.input.getMove(), moving = Math.hypot(mv.x, mv.y) > 0.2, want = (k.has('ShiftLeft') || k.has('ShiftRight') || P.sprintBtn) && moving && !P.hidden;
+    const k = g.input.keys, mv = g.input.getMove(), moving = Math.hypot(mv.x, mv.y) > 0.2, want = (k.has('ShiftLeft') || k.has('ShiftRight') || P.sprintBtn) && moving && !P.hidden; if (!moving && P.sprintBtn) { P.sprintBtn = false; $('#p3run').classList.remove('lit'); }
     if (want && P.stam > 0 && !P.tired) { P.stam -= 14 * dt; player.speedMul = 1.85; if (P.stam <= 0) { P.tired = true; msg(tx(T.tired), 2); } P.noiseT -= dt; if (P.noiseT <= 0) { P.noiseT = 0.6; noise(13); } }
     else { player.speedMul = P.hidden ? 0 : (P.tired ? 0.8 : 1); P.stam = Math.min(100, P.stam + (moving ? 6 : 14) * dt); if (P.tired && P.stam > 30) P.tired = false; if (moving && !P.hidden) { P.noiseT -= dt; if (P.noiseT <= 0) { P.noiseT = 1; noise(4.5); } } }
     // weapon input
     if (P.fireQ) { P.fireQ = false; shoot(); } const rk = k.has('KeyR'); if ((P.reloadQ || (rk && !rPrev)) && !P.hidden) { weapon.reload(); P.reloadQ = false; } rPrev = rk; weapon.show(!P.hidden && !P.endCut);
     // flashlight charge
-    if (g.inv.flashOn) { P.charge -= dt / 220; if (P.charge <= 0) { P.charge = 0; g.inv.flashOn = false; g.updateFlash(); } else g.flash.intensity = 30 * Math.min(1, P.charge * 5) * (P.charge < 0.12 && Math.random() < 0.25 ? 0.2 : 1); }
+    if (g.inv.flashOn) { P.charge -= dt / 220; if (P.charge <= 0) { P.charge = 0; g.inv.flashOn = false; g.updateFlash(); } else g.flash.intensity = 70 * Math.min(1, P.charge * 5) * (P.charge < 0.12 && Math.random() < 0.25 ? 0.2 : 1); }
     bars();
     // events: wall break, gate crossing, preload
     if (s.def.wall && !P.wallDone && pl.x > s.start.x + (s.gateX - s.start.x) * 0.45) wallBreak(s);
@@ -112,7 +112,7 @@ export function registerPart3(g) {
     P.dead = false; P.busy = false; g.locked = false; g.input.setEnabled(true); g.input.lock(); progress(); await fx.fade(0, 0.8); }
   // ---------------- STATE: opening chase (continues the drive from Part 2) + second crash
   const mkTree = () => { const t = new THREE.Group(); t.add(new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.45, 4, 7).translate(0, 2, 0), new THREE.MeshStandardMaterial({ color: 0x2a1d14 })), new THREE.Mesh(new THREE.ConeGeometry(2.4, 6, 8).translate(0, 6, 0), new THREE.MeshStandardMaterial({ color: 0x102a17, roughness: 1 }))); return t; };
-  const C3 = { trees: [], tree: null };
+  const C3 = { trees: [], tree: null }, glow = new THREE.PointLight(0x8fa0c0, 1.8, 16, 1); glow.position.set(0, 0.1, 0.2);
   fsm.add('p3_chase', async () => {
     const { R, at } = g.p2, gc = R.gcar, cam = g.camera; R.driving = true; R.watch = false; R.target = 24; R.crashed = false; R.fov0 = R.fov0 || cam.fov; C3.on = true; C3.crash = false; C3.blur = 0;
     for (let i = 0; i < 26; i++) { const t = mkTree(); world.scene.add(t); C3.trees.push({ o: t, s: R.s + 10 + i * 6, side: i % 2 ? 1 : -1 }); }
@@ -136,15 +136,15 @@ export function registerPart3(g) {
   async function crash2() { const { R } = g.p2; R.driving = false; R.v = 0; R.shake = 2; audio.engine(false); audio.play('crash', { channel: 'sfx', vol: 1 }); setTimeout(() => audio.play('scream', { channel: 'sfx', vol: 0.8 }), 400); g.camera.fov = R.fov0; g.camera.updateProjectionMatrix(); $('#fx').style.backdropFilter = ''; document.documentElement.style.setProperty('--vig', Settings.v.vig); C3.blur = 0; R.mon.visible = false;
     await W(0.9); await fx.fade(1, 0.5); fsm.go('p3_arrive'); }
   // ---------------- STATE: arrival at the Abandoned Sector (exit the wreck, title card, load first sector)
-  fsm.add('p3_arrive', async () => {
-    const { R } = g.p2; C3.on = false; C3.done = false; for (const t of C3.trees) { world.scene.remove(t.o); disposeTree(t.o); } C3.trees = []; if (C3.tree) { world.scene.remove(C3.tree.o); C3.tree = null; }
+  fsm.add('p3_arrive', async (sv) => {
+    const { R } = g.p2; fx.set(1); C3.on = false; C3.done = false; for (const t of C3.trees) { world.scene.remove(t.o); disposeTree(t.o); } C3.trees = []; if (C3.tree) { world.scene.remove(C3.tree.o); C3.tree = null; }
     if (world.car) world.car.visible = false; if (R.gcar) R.gcar.visible = false; R.cam = false; if (g.camera.parent !== player.pivot) { g.camera.parent && g.camera.parent.remove(g.camera); player.pivot.add(g.camera); } g.camera.position.set(0, 0, 0); g.camera.rotation.set(0, 0, 0);
     if (world.roadGroup) { world.roadGroup.visible = false; disposeTree(world.roadGroup); } world.freeIndoor && world.freeIndoor(); sectors.pend = {}; P.seed = (Date.now() % 100000) + 1; items.reset(P.seed); P.hp = 100; P.stam = 100; P.charge = 1; P.tired = false; P.dead = false; P.busy = true; P.t = 0;
     g.renderer.setPixelRatio(IS_TOUCH ? 1 : g.dpr()); g.setPlaying(true); g.frozen = false; g.locked = true; g.input.setEnabled(false); ui.show(true); hud.hidden = false; fx.showCard(tx(T.title), tx(T.sub));
-    $('#loading').classList.add('on'); await weapon.load(); weapon.mag = 12; weapon.reserve = 12; weapon.sync(); await enter(0, true); $('#loading').classList.remove('on'); g.inv.equipped = 'flashlight'; g.inv.flashOn = true; g.updateFlash();
+    $('#loading').classList.add('on'); await weapon.load(); weapon.mag = sv ? sv.mag : 12; weapon.reserve = sv ? sv.reserve : 12; weapon.sync(); await enter(sv ? sv.idx : 0, true); $('#loading').classList.remove('on'); g.inv.equipped = 'flashlight'; g.inv.flashOn = true; g.updateFlash(); Object.assign(g.flash, { distance: 38, decay: 1, angle: 0.62, intensity: 70 }); if (!glow.parent) g.camera.add(glow);
     audio.startAmbient(); await W(3.2); fx.hideCard(); P.active = true; await fx.fade(0, 1.6); g.locked = false; g.input.setEnabled(true); g.input.lock(); P.busy = false; msg(tx(T.hint0), 4);
   });
   g.hooks.push(chaseTick); g.hooks.push(tick);
-  g.resetters.push(() => { P.active = false; P.busy = false; P.hidden = null; C3.on = false; hud.hidden = true; $('#p3pad').hidden = true; $('#p3note').hidden = true; $('#p3hide').classList.remove('on'); player.speedMul = 1; weapon.show(false); stalker.despawn(); minors.clear(); items.clear(); for (const k in sectors.pend) { const p = sectors.pend[k]; p.then((s) => s && sectors.release(s)); } sectors.pend = {}; sectors.cur = null;
+  g.resetters.push(() => { P.active = false; P.busy = false; P.hidden = null; C3.on = false; hud.hidden = true; $('#p3pad').hidden = true; $('#p3note').hidden = true; $('#p3hide').classList.remove('on'); player.speedMul = 1; P.sprintBtn = false; glow.parent && glow.parent.remove(glow); Object.assign(g.flash, { distance: 22, decay: 1.2, angle: 0.5 }); weapon.show(false); stalker.despawn(); minors.clear(); items.clear(); for (const k in sectors.pend) { const p = sectors.pend[k]; p.then((s) => s && sectors.release(s)); } sectors.pend = {}; sectors.cur = null;
     for (const t of C3.trees) { world.scene.remove(t.o); } C3.trees = []; if (C3.tree) { world.scene.remove(C3.tree.o); C3.tree = null; } $('#fx').style.backdropFilter = ''; setObj(''); g.resize(); });
 }

@@ -10,7 +10,7 @@ export class CameraFPController {
     this.pivot.position.set(0, 1.65, 0); this.o = new THREE.Vector3(); this.d = new THREE.Vector3();
   }
   loadBody(gltf) {
-    if (!gltf) return; const body = gltf.scene; body.rotation.y = Math.PI; this.root.add(body); this.root.updateMatrixWorld(true); this.body = body;
+    if (!gltf) return; if (this.body) this.root.remove(this.body); const body = gltf.scene; body.rotation.y = Math.PI; this.root.add(body); this.root.updateMatrixWorld(true); this.body = body;
     let head = null; body.traverse((o) => { if (o.isBone && /^mixamorig:Head_?\d*$/.test(o.name)) head = head || o;
       if (!o.isSkinnedMesh) return; o.frustumCulled = false;
       const bones = o.skeleton.bones, flag = bones.map((b) => (/Head|Eye|Jaw|Hair/i.test(b.name) ? 1 : 0)), si = o.geometry.attributes.skinIndex, sw = o.geometry.attributes.skinWeight, a = new Float32Array(si.count);

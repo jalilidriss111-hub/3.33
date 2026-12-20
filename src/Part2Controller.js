@@ -90,7 +90,8 @@ export function registerPart2(g) {
     if (R.driving && car) { R.v += (R.target - R.v) * Math.min(1, dt * 0.7); R.s += R.v * dt; R.lat += (R.latT - R.lat) * Math.min(1, dt * 2.2); const a = at(R.s, R.lat); car.position.copy(a.p); car.rotation.y = Math.atan2(a.tg.x, a.tg.z) + R.yawOff; audio.setEngine(R.v / 20);
       if (R.watch && !R.crashed) { const f = new V(Math.sin(car.rotation.y), 0, Math.cos(car.rotation.y)).multiplyScalar(2).add(car.position); for (const tr of R.trees) if ((tr.x - f.x) ** 2 + (tr.z - f.z) ** 2 < (tr.r + 1) ** 2) { R.crashed = true; R.onCrash && R.onCrash(); break; } } }
     if (R.cam) { R.shake = Math.max(0, R.shake - dt * 1.2); const vib = (R.v / 12) * 0.004 + R.shake * 0.05, c = g.camera;
-      c.position.set(R.seat.x + (Math.random() - 0.5) * vib, R.seat.y + (Math.random() - 0.5) * vib, R.seat.z); c.rotation.set(R.look.x, R.look.y, R.look.z + (R.shake ? (Math.random() - 0.5) * R.shake * 0.1 : 0)); }
+      const ln = (1 + Math.cos(R.look.y)) / 2, sd = R.seat.x < 0 ? 1 : -1; // looking back: lean toward the car centre so the rear glass, not the headrest, is in view
+      c.position.set(R.seat.x + sd * 0.6 * ln + (Math.random() - 0.5) * vib, R.seat.y + 0.09 * ln + (Math.random() - 0.5) * vib, R.seat.z + 0.1 * ln); c.rotation.set(R.look.x, R.look.y, R.look.z + (R.shake ? (Math.random() - 0.5) * R.shake * 0.1 : 0)); }
     if (R.red) { const ph = R.t * P2.lightbarSpeed, k = (x) => Math.pow(Math.max(0, Math.sin(x)), 1.6), r = k(ph), b = k(ph + Math.PI); R.red.intensity = r * 9; R.blue.intensity = b * 9; R.rm.material.color.setRGB(0.15 + r * 0.85, 0, 0); R.bm.material.color.setRGB(0, 0, 0.15 + b * 0.85); }
   }
   g.hooks.push((dt) => { if (R.mon && R.mon.visible) { if (R.monMix) R.monMix.update(dt); const d = g.camera.getWorldPosition(new THREE.Vector3()).sub(R.mon.position); R.mon.rotation.y = Math.atan2(d.x, d.z); } });
@@ -99,7 +100,7 @@ export function registerPart2(g) {
 
   // ---------- STATE: silent foggy drive -> phone -> monster -> swerve -> crash
   fsm.add('road', async () => {
-    g.interact.clear(); world.freeIndoor(); g.renderer.setPixelRatio(1); R.fov0 = g.camera.fov; await build(); await world.ensureCar(); const car = world.car; decorateCar(car); world.show('road'); world.mood('road');
+    g.save({ k: 'road' }); g.interact.clear(); world.freeIndoor(); g.renderer.setPixelRatio(1); R.fov0 = g.camera.fov; await build(); await world.ensureCar(); const car = world.car; decorateCar(car); world.show('road'); world.mood('road');
     g.frozen = true; g.locked = true; player.root.visible = false; audio.stopAmbient(); g.setPlaying(true); ui.show(false); g.input.setEnabled(false);
     car.visible = true; car.rotation.set(0, 0, 0); setVeh(car); camTo(car, P2.seat); tuneLights(car, true); car.userData.dashGlow.forEach((o) => { o.visible = true; });
     Object.assign(R, { s: 0, v: 0, lat: P2.lane, latT: P2.lane, yawOff: 0, target: P2.speed, crashed: false, watch: false, driving: true }); R.gd.visible = false; R.mon.visible = false; R.gcar.visible = true;

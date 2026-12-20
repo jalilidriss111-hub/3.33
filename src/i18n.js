@@ -1,7 +1,7 @@
 // AR / EN / FR strings (UI, subtitles, items, objectives)
 const D = {
 en: {
- start:'START',settings:'SETTINGS',controls:'CONTROLS',language:'LANGUAGE',exit:'EXIT',resume:'RESUME',restart:'RESTART PART 1',mainmenu:'MAIN MENU',pause:'PAUSED',back:'BACK',
+ start:'NEW GAME',continue:'CONTINUE',skip:'SKIP ›',settings:'SETTINGS',controls:'CONTROLS',language:'LANGUAGE',exit:'EXIT',resume:'RESUME',restart:'RESTART PART 1',mainmenu:'MAIN MENU',pause:'PAUSED',back:'BACK',
  master:'Master',menumusic:'Menu Music',ambient:'Ambient',voice:'Voice',sfx:'SFX',sens:'Look Sensitivity',dprcap:'Resolution Cap',headbob:'Head Bob',bright:'Brightness',grain:'Film grain',grainres:'Grain fineness',scan:'Scanlines',vig:'Vignette',auto:'Auto',
  inventory:'BACKPACK',equip:'EQUIP',unequip:'UNEQUIP',inspect:'360° VIEW',drop:'DROP',close:'CLOSE',empty:'Empty',full:'Backpack full',equipped:'EQUIPPED',pickhint:'Select an item',
  take:'Take',use:'Use',tv_on:'Turn on TV',put_items:'Put phone & car key down',door:'Open front door',car:'Enter car',
@@ -18,7 +18,7 @@ en: {
  ctl_pc:'WASD — Move\nMouse — Look\nE — Interact\nSpace — Jump\nF — Flashlight\nTab / I — Backpack\nEsc / P — Pause',
  ctl_touch:'Left stick — Move\nSwipe right side — Look\nHand — Interact\nArrow — Jump\nTorch — Flashlight\nBag — Backpack\nBar — Pause'},
 ar: {
- start:'ابدأ',settings:'الإعدادات',controls:'التحكم',language:'اللغة',exit:'خروج',resume:'استئناف',restart:'إعادة الجزء الأول',mainmenu:'القائمة الرئيسية',pause:'متوقف مؤقتاً',back:'رجوع',
+ start:'لعبة جديدة',continue:'متابعة',skip:'تخطي ›',settings:'الإعدادات',controls:'التحكم',language:'اللغة',exit:'خروج',resume:'استئناف',restart:'إعادة الجزء الأول',mainmenu:'القائمة الرئيسية',pause:'متوقف مؤقتاً',back:'رجوع',
  master:'الصوت العام',menumusic:'موسيقى القائمة',ambient:'الأجواء',voice:'الأصوات',sfx:'المؤثرات',sens:'حساسية النظر',dprcap:'حد الدقة',headbob:'اهتزاز الرأس',bright:'السطوع',grain:'حبيبات الفيلم',grainres:'دقة الحبيبات',scan:'خطوط المسح',vig:'التعتيم الجانبي',auto:'تلقائي',
  inventory:'الحقيبة',equip:'تجهيز',unequip:'إلغاء التجهيز',inspect:'عرض 360°',drop:'إسقاط',close:'إغلاق',empty:'فارغ',full:'الحقيبة ممتلئة',equipped:'مجهّز',pickhint:'اختر عنصراً',
  take:'التقاط',use:'استخدام',tv_on:'تشغيل التلفاز',put_items:'ضع الهاتف والمفتاح',door:'فتح الباب الأمامي',car:'ركوب السيارة',
@@ -35,7 +35,7 @@ ar: {
  ctl_pc:'WASD — حركة\nالفأرة — نظر\nE — تفاعل\nSpace — قفز\nF — مصباح\nTab / I — الحقيبة\nEsc / P — إيقاف',
  ctl_touch:'العصا اليسرى — حركة\nالسحب على اليمين — نظر\nاليد — تفاعل\nالسهم — قفز\nالمصباح — إضاءة\nالحقيبة — فتح\nالشريط — إيقاف'},
 fr: {
- start:'JOUER',settings:'PARAMÈTRES',controls:'COMMANDES',language:'LANGUE',exit:'QUITTER',resume:'REPRENDRE',restart:'RECOMMENCER LA PARTIE 1',mainmenu:'MENU PRINCIPAL',pause:'PAUSE',back:'RETOUR',
+ start:'NOUVELLE PARTIE',continue:'CONTINUER',skip:'PASSER ›',settings:'PARAMÈTRES',controls:'COMMANDES',language:'LANGUE',exit:'QUITTER',resume:'REPRENDRE',restart:'RECOMMENCER LA PARTIE 1',mainmenu:'MENU PRINCIPAL',pause:'PAUSE',back:'RETOUR',
  master:'Général',menumusic:'Musique du menu',ambient:'Ambiance',voice:'Voix',sfx:'Effets',sens:'Sensibilité',dprcap:'Limite de résolution',headbob:'Balancement',bright:'Luminosité',grain:'Grain du film',grainres:'Finesse du grain',scan:'Lignes de balayage',vig:'Vignettage',auto:'Auto',
  inventory:'SAC À DOS',equip:'ÉQUIPER',unequip:'RANGER',inspect:'VUE 360°',drop:'JETER',close:'FERMER',empty:'Vide',full:'Sac plein',equipped:'ÉQUIPÉ',pickhint:'Choisis un objet',
  take:'Prendre',use:'Utiliser',tv_on:'Allumer la télé',put_items:'Poser téléphone et clé',door:'Ouvrir la porte',car:'Monter dans la voiture',

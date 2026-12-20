@@ -31,11 +31,12 @@ export class PauseMenu {
 export class MainMenu {
   constructor(game) { this.g = game; this.el = $('#menu'); this.items = [...document.querySelectorAll('#menuList li')]; this.i = 0; $('#ver').textContent = VERSION + ' - STORY MODE';
     this.items.forEach((li, n) => { li.onclick = () => { this.i = n; this.hl(); this.act(li.dataset.act); }; li.onmouseenter = () => { this.i = n; this.hl(); }; });
-    addEventListener('keydown', (e) => { if (!this.open || game.pauseMenu.cur) return; if (e.code === 'ArrowDown') { this.i = (this.i + 1) % this.items.length; this.hl(); } else if (e.code === 'ArrowUp') { this.i = (this.i + this.items.length - 1) % this.items.length; this.hl(); } else if (e.code === 'Enter') this.act(this.items[this.i].dataset.act); });
+    addEventListener('keydown', (e) => { if (!this.open || game.pauseMenu.cur) return; const v = this.vis(), c = Math.max(0, v.indexOf(this.items[this.i])); if (e.code === 'ArrowDown') { this.i = this.items.indexOf(v[(c + 1) % v.length]); this.hl(); } else if (e.code === 'ArrowUp') { this.i = this.items.indexOf(v[(c + v.length - 1) % v.length]); this.hl(); } else if (e.code === 'Enter') this.act(this.items[this.i].dataset.act); });
     this.hl(); }
+  vis() { return this.items.filter((li) => li.style.display !== 'none'); }
   hl() { this.items.forEach((li, n) => li.classList.toggle('sel', n === this.i)); }
-  show(v) { this.open = v; this.el.classList.toggle('on', v); const m = $('#menuVid'); if (v) { m.play().catch(() => {}); } else m.pause(); }
+  show(v) { this.open = v; this.el.classList.toggle('on', v); const has = !!this.g.loadSave(); this.items[0].style.display = has ? '' : 'none'; this.i = has ? 0 : 1; this.hl(); const m = $('#menuVid'); if (v) { m.play().catch(() => {}); } else m.pause(); }
   act(a) { this.g.audio.onUnlock(() => {});
-    if (a === 'start') this.g.startGame(); else if (a === 'exit') { const cap = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App; if (cap && cap.exitApp) cap.exitApp(); else { window.close(); this.g.ui.toast('exit_msg'); } }
+    if (a === 'start') this.g.startGame(); else if (a === 'continue') this.g.continueGame(); else if (a === 'exit') { const cap = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.App; if (cap && cap.exitApp) cap.exitApp(); else { window.close(); this.g.ui.toast('exit_msg'); } }
     else this.g.pauseMenu.show(a); }
 }

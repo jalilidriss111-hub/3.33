@@ -42,7 +42,7 @@ export class Game {
     this.audio.onUnlock(() => { if (this.fsm.name === 'menu') this.audio.playMenuMusic(); });
     this.audio.loadAll().then(() => { if (this.audio.unlocked && this.fsm.name === 'menu' && !this.audio.menuH) this.audio.playMenuMusic(); });
     addEventListener('pointerdown', () => { const m = $('#menuVid'); if (m.paused && this.menu.open) m.play().catch(() => {}); });
-    this.grain(); registerStory(this); registerPart2(this); registerPart3(this); $('#loading').classList.remove('on');
+    this.grain(); registerStory(this); registerPart2(this); try { registerPart3(this); } catch (e) { console.error('Part3 init failed', e); } $('#loading').classList.remove('on');
     this.renderer.setAnimationLoop(() => this.tick()); this.toMenu(true);
   }
   resize() { const w = innerWidth, h = innerHeight; this.renderer.setPixelRatio(this.dpr()); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
@@ -67,7 +67,13 @@ export class Game {
   updateFlash() { this.flash.intensity = this.inv.flashOn ? 30 : 0; }
   async ensureTV() {}
   // Audio-timed VO + subtitle; resolves when the line is done.
-  async say(n) { const d = this.audio.vo(n); this.subs.show('s' + n, d + 0.4); await this.fsm.wait(d + 0.5); }
+  async say(n) { const d = this.audio.vo(n); this.subs.show('s' + n, d + 0.4); this._sk = false; this._sn = (this._sn || 0) + 1; const b = $('#skipBtn'); b.textContent = t('skip'); b.onclick = () => { this._sk = true; }; b.classList.add('on'); let el = 0; const f = (dt) => { el += dt; }; this.hooks.push(f);
+    try { await this.fsm.until(() => el >= d + 0.5 || this._sk); } finally { this.hooks.splice(this.hooks.indexOf(f), 1); if (--this._sn <= 0) { this._sn = 0; b.classList.remove('on'); } }
+    if (this._sk) { this._sk = false; this.audio.voH && this.audio.voH.stop(0.05); this.subs.clear(); } }
+  // progress save (localStorage): night (Part 1 evening) < road (Part 2) < p3 sector n
+  loadSave() { try { return JSON.parse(localStorage.getItem('c333')); } catch (e) { return null; } }
+  save(o) { const rk = (x) => (x ? (x.k === 'night' ? 1 : x.k === 'road' ? 2 : 3 + (x.idx || 0)) : 0); try { if (rk(o) >= rk(this.loadSave())) localStorage.setItem('c333', JSON.stringify(o)); } catch (e) { /* ignore */ } }
+  continueGame() { const s = this.loadSave(); if (!s) return this.startGame(); this.menu.show(false); this.audio.stopMenuMusic(1); this.fsm.go('resume', s); }
   pause() { if (this.paused) return; this.paused = true; this.input.setEnabled(false); this.input.unlock(); this.audio.suspend(); document.querySelectorAll('video').forEach((v) => { if (!v.paused) { v.dataset.wasPlaying = 1; v.pause(); } });
     this.pauseMenu.ctx = 'pause'; this.pauseMenu.show('pause'); }
   resume() { if (!this.paused) return; this.paused = false; this.pauseMenu.show(null); this.audio.resume(); document.querySelectorAll('video').forEach((v) => { if (v.dataset.wasPlaying) { delete v.dataset.wasPlaying; v.play().catch(() => {}); } });
@@ -83,7 +89,7 @@ export class Game {
   }
   async dropItem(id) { const f = new THREE.Vector3(-Math.sin(this.player.yaw), 0, -Math.cos(this.player.yaw)), p = this.player.pos.clone().addScaledVector(f, 0.9); p.y = this.world.settle(p, this.player.pos.y + 1.5); await this.spawnItem(id, p); }
   clearRun() {
-    this.audio.stopAll(); this.resetters.forEach((f) => f()); this.subs.clear(); this.fx.hideCard(); this.fx.set(0); this.interact.clear(); this.inv.clear(); this.flags = {}; this.frozen = false; this.ui.wakePhone(false); this.ui.objective(null); this.ui.clock('');
+    this.audio.stopAll(); this._sn = 0; $('#skipBtn').classList.remove('on'); this.resetters.forEach((f) => f()); this.subs.clear(); this.fx.hideCard(); this.fx.set(0); this.interact.clear(); this.inv.clear(); this.flags = {}; this.frozen = false; this.ui.wakePhone(false); this.ui.objective(null); this.ui.clock('');
     $('#end').classList.remove('on'); $('#cut').classList.remove('on'); $('#cutVid').pause();
     if (this.tv) this.tv.off(); this.player.pivot.add(this.camera); this.camera.position.set(0, 0, 0); this.camera.rotation.set(0, 0, 0); this.player.root.visible = true;
     for (const o of this.scene.children.filter((c) => c.userData.prop)) this.scene.remove(o);
