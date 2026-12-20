@@ -52,7 +52,7 @@ export class World {
   async ensureCinema() {
     if (this.cinema) return; const g = await this.assets.model('cinema'); this.cinemaOK = !!g; this.cinema = new THREE.Group(); if (g) this.cinema.add(g.scene);
         const h = CIN.screen.h, scr = new THREE.Mesh(new THREE.PlaneGeometry(h * 16 / 9, h), new THREE.MeshBasicMaterial({ color: 0x5a6676, toneMapped: false, side: THREE.DoubleSide }));
-    this.cinScr = scr; scr.renderOrder = 5; scr.position.set(CIN.screen.cx, CIN.screen.cy, CIN.screen.z - 0.08); scr.rotation.y = Math.PI; this.cinema.add(scr);
+    this.cinScr = scr; scr.scale.x = 1.23; scr.renderOrder = 5; scr.position.set(CIN.screen.cx, CIN.screen.cy, CIN.screen.z - 0.08); scr.rotation.y = Math.PI; this.cinema.add(scr);
     const l = new THREE.PointLight(0xaec8ff, 5, 14, 1.5); l.position.set(CIN.screen.cx, CIN.screen.cy, CIN.screen.z - 1.2); this.cinema.add(l, new THREE.HemisphereLight(0x556070, 0x111114, 0.9)); this.cinemaLight = l;
     this.scene.add(this.cinema); this.cinema.visible = false;
   }

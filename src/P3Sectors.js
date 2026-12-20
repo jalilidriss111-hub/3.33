@@ -1,14 +1,11 @@
 import * as THREE from 'three';
 import { loadGLB, disposeTree, dropGLB, IS_TOUCH } from './P3Loader.js';
+import { buildCompound } from './P3Compound.js';
 const V = THREE.Vector3, UP = new V(0, -1, 0), DBL = THREE.DoubleSide;
 export const rngOf = (seed) => () => { seed |= 0; seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
 // Sector definitions: one GLB each, fitted/oriented at runtime (longest axis -> X, start at -X, gate at +X).
 export const SECTORS = [
-  { id: 'street', file: 'models/city_street.glb', target: 150, need: ['bolt_cutters'], fog: 0.032, rooms: 2, closets: 2 },
-  { id: 'tunnel', file: 'models/tunnel.glb', target: 70, need: [], fog: 0.05, rooms: 0, closets: 2, wall: true },
-  { id: 'school', file: 'models/school.glb', target: 70, need: ['screwdriver', 'pliers', 'fuse', 'fuse', 'keycard'], fog: 0.05, rooms: 3, closets: 3 },
-  { id: 'plant', file: 'models/plant.glb', target: 90, need: ['valve', 'wrench', 'cable', 'power_key'], fog: 0.04, rooms: 2, closets: 2, heavy: true },
-  { id: 'waterway', file: 'models/waterway.glb', target: 120, need: ['master_key'], fog: 0.05, rooms: 1, closets: 2, locker: true },
+  { id: 'compound', compound: true, need: ['keycard', 'fuse', 'fuse', 'power_key'], fog: 0.016, wall: true, locker: true },
 ];
 const concrete = new THREE.MeshStandardMaterial({ color: 0x2a2b2d, roughness: 1, side: DBL }), metal = new THREE.MeshStandardMaterial({ color: 0x3b2a22, roughness: 0.8, metalness: 0.2, side: DBL });
 const PM = new THREE.MeshBasicMaterial({ side: DBL });
@@ -19,6 +16,7 @@ export class Sectors {
   build(idx, rng) { if (!this.pend[idx]) this.pend[idx] = this._build(idx, rng); return this.pend[idx]; }
   async _build(idx, rng) {
     const def = SECTORS[idx], root = new THREE.Group(); root.visible = false; const s = { def, idx, root, always: [], cull: [], prox: [], spots: [], roomSpots: [], hides: [], waypoints: [], dyn: [] };
+    if (def.compound) { this.g.scene.add(root); await buildCompound(this, s, rng); return s; }
     const lite = def.heavy && IS_TOUCH; let gl = lite ? null : await loadGLB(def.file); s.ok = !!gl;
     const holder = new THREE.Group(); root.add(holder); this.g.scene.add(root);
     if (gl) { const m = gl.scene; holder.add(m); m.updateMatrixWorld(true); let b = new THREE.Box3().setFromObject(holder), sz = b.getSize(new V()); if (sz.z > sz.x) holder.rotation.y = Math.PI / 2; holder.updateMatrixWorld(true);
@@ -55,7 +53,8 @@ export class Sectors {
     const lamp = new THREE.PointLight(0xff3322, 0.8, 9, 2); lamp.position.set(x - 1.2, 2.6, gz); s.root.add(lamp); s.lamp = lamp;
     s.beacon = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 60, 6).translate(0, 30, 0), new THREE.MeshBasicMaterial({ color: 0xff2a1a, fog: false, transparent: true, opacity: 0.55, depthWrite: false })); s.beacon.position.set(x - 0.6, 0, gz); s.root.add(s.beacon);
     const back = box(0.5, H, ze - zs, b.min.x + 1, 0, (zs + ze) / 2, metal); s.root.add(back); s.always.push(back); }
-  openGate(s, sec = 1.4) { s.doorOpen = true; s.lamp.color.set(0x33ff77); s.beacon.material.color.set(0x33ff77); return this.g.fsm.anim(sec, (p) => { s.door.position.y = 3.3 * p; s.door.updateMatrixWorld(true); }).then(() => { s.always.splice(s.always.indexOf(s.door), 1); }); }
+  openGate(s, sec = 1.4) { s.doorOpen = true; s.lamp.color.set(0x33ff77); s.beacon.material.color.set(0x33ff77); const col = s.doorCol || s.door, y0 = s.doorY0 || 0, H = s.doorH || 3.3; const i = s.always.indexOf(col); if (i >= 0) s.always.splice(i, 1); return this.g.fsm.anim(sec, (p) => { s.door.position.y = y0 + H * p; s.door.updateMatrixWorld(true); }); }
+  closeGate(s, sec = 1.4) { s.doorOpen = false; s.lamp.color.set(0xff3322); s.beacon.material.color.set(0xff2a1a); const col = s.doorCol || s.door, y0 = s.doorY0 || 0, H = s.doorH || 3.3; if (!s.always.includes(col)) s.always.push(col); return this.g.fsm.anim(sec, (p) => { s.door.position.y = y0 + H * (1 - p); s.door.updateMatrixWorld(true); }); }
   // ---- free-space helpers (collision-aware)
   isFree(s, x, z, rad = 0.8) { const r = this._r2 = this._r2 || new THREE.Raycaster(); const list = s.prox.concat(s.always); r.far = 40; r.set(new V(x, 2.2, z), UP); const h = r.intersectObjects(list, false)[0]; if (!h || h.point.y < -0.3 || h.point.y > 0.8) return false;
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; r.set(new V(x, 0.9, z), new V(Math.cos(a), 0, Math.sin(a))); r.far = rad; if (r.intersectObjects(list, false).length) return false; } return true; }
@@ -84,5 +83,5 @@ export class Sectors {
   release(s) { s.root.visible = false; disposeTree(s.root); this.g.scene.remove(s.root); delete this.pend[s.idx]; dropGLB(s.def.file); if (this.cur === s) this.cur = null; }
   refresh(p) { const s = this.cur; if (!s) return; const FAR = IS_TOUCH ? 55 : 80; for (const c of s.cull) { const v = c.c.distanceTo(p) < c.r + FAR; if (c.o.visible !== v) c.o.visible = v; }
     const cols = []; for (const o of s.prox) { if (o.userData.c.distanceTo(p) < o.userData.r + 14) cols.push(o); } for (const o of s.always) cols.push(o); this.g.world.cols = cols; }
-  update(dt, p) { if (!this.cur) return; this.t -= dt; if (this.t <= 0) { this.t = 0.3; this.refresh(p); } for (const l of this.cur.dyn) l.intensity = 0.55 + Math.random() * 0.3 * (Math.random() < 0.05 ? 0 : 1); }
+  update(dt, p) { if (!this.cur) return; this.t -= dt; if (this.t <= 0) { this.t = 0.3; this.refresh(p); } for (const l of this.cur.dyn) l.intensity = (l.userData.b || 1) * (0.8 + Math.random() * 0.25) * (Math.random() < 0.03 ? 0.2 : 1); }
 }

@@ -7,7 +7,7 @@ export const ITEMS = {
   food: { model: null, size: 0.11, rot: [0, 0, 0] },
 };
 export async function buildItem(id, assets) {
-  const d = ITEMS[id], inner = new THREE.Group(); let obj = d.model ? await assets.clone(d.model) : null;
+  const d = ITEMS[id], inner = new THREE.Group(); let obj = d.p3 ? await d.p3(id) : d.model ? await assets.clone(d.model) : null;
   if (!obj) { obj = new THREE.Group(); // procedural can
     obj.add(new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 0.1, 16), new THREE.MeshStandardMaterial({ color: 0xa02020, roughness: 0.5, metalness: 0.4 })));
     const top = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.104, 16), new THREE.MeshStandardMaterial({ color: 0xbbbbbb, metalness: 0.8, roughness: 0.3 })); top.scale.set(1, 0.08, 1); top.position.y = 0.052; obj.add(top); }
