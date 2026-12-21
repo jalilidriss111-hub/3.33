@@ -7,6 +7,14 @@
     "start": "npx serve -s www -l ${PORT:-3000}"
   },
   "dependencies": {
+    "@capacitor/android": "9.2.0",
+    "@capacitor/core": "9.2.0",
     "serve": "^14.2.4"
+  },
+  "devDependencies": {
+    "@capacitor/cli": "9.2.0"
+  },
+  "overrides": {
+    "plist": "^5.0.1"
   }
 }
