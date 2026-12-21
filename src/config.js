@@ -62,3 +62,14 @@ export const P2 = {
   gendarme: { height: 1.78, side: -2.7, fwd: 1.2, yawOff: 0 },        // standing spot beside crashed car (local to car)
   lightbarSpeed: 4.0,
 };
+
+// ---- PART 4 (finale) audio: drop the mp3 files into assets/audio/; missing files fall back silently / to an alias.
+Object.assign(AUDIO, {
+  lab_alarm: { url: 'audio/lab_alarm.mp3', alias: 'beep' }, p4_breath: { url: 'audio/p4_breath.mp3' }, p4_vo_car: { url: 'audio/p4_vo_car.mp3' },
+  p4_vo_ceo: { url: 'audio/p4_vo_ceo.mp3' }, p4_vo_visitor: { url: 'audio/p4_vo_visitor.mp3' }, p4_evil_laugh: { url: 'audio/p4_evil_laugh.mp3' },
+  p4_music_chamber: { url: 'audio/p4_music_chamber.mp3' }, heli_siren: { url: 'audio/heli_siren.mp3' }, p4_vo_megaphone: { url: 'audio/p4_vo_megaphone.mp3' },
+  p4_vo_news: { url: 'audio/p4_vo_news.mp3' }, p4_vo_passerby: { url: 'audio/p4_vo_passerby.mp3' }, p4_warm_laugh: { url: 'audio/p4_warm_laugh.mp3' },
+  p4_happy_song: { url: 'audio/p4_happy_song.mp3' }, p4_door_scifi: { url: 'audio/p4_door_scifi.mp3', alias: 'door' }, p4_takedown: { url: 'audio/p4_takedown.mp3', alias: 'thud' },
+  p4_drag: { url: 'audio/p4_drag.mp3', alias: 'thud' }, p4_glitch: { url: 'audio/p4_glitch.mp3', alias: 'beep' }, p4_camera_rec: { url: 'audio/p4_camera_rec.mp3', alias: 'click' },
+  p4_pc_destroy: { url: 'audio/p4_pc_destroy.mp3', alias: 'crash' },
+});

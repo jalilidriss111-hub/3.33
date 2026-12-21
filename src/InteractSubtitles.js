@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { t, onLang } from './i18n.js';
+import { t, onLang, getLang } from './i18n.js';
 // Interactables: nearest in-range, in-view target. Subtitles: timed, language-aware.
 export class Interactables {
   constructor(camera) { this.list = []; this.cam = camera; this.target = null; this._p = new THREE.Vector3(); this._d = new THREE.Vector3(); }
@@ -17,7 +17,7 @@ export class Interactables {
 }
 export class SubtitleManager {
   constructor() { this.el = document.getElementById('subtitle'); this.key = null; this.t = 0; onLang(() => this.key && this.render()); }
-  render() { this.el.textContent = t(this.key); this.el.classList.add('on'); }
+  render() { const k = this.key; this.el.textContent = typeof k === 'object' ? (k[getLang()] || k.en) : t(k); this.el.classList.add('on'); }
   show(key, sec) { this.key = key; this.t = sec; this.render(); }
   clear() { this.key = null; this.el.classList.remove('on'); }
   update(dt) { if (this.key && (this.t -= dt) <= 0) this.clear(); }

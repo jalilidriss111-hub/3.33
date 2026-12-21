@@ -53,7 +53,7 @@ export function registerPart3(g) {
   async function advance() {
     if (P.busy) return; P.busy = true; g.locked = true; const next = P.idx + 1; const wasChase = P.chase; audio.play('door', { channel: 'sfx', vol: 0.9 }); await fx.fade(1, 0.6); stalker.despawn(); minors.clear(); items.clear(); P.hidden = null; $('#p3hide').classList.remove('on');
     if (next >= SECTORS.length) return finish(); $('#loading').classList.add('on'); await enter(next); $('#loading').classList.remove('on'); g.locked = false; await fx.fade(0, 0.9); P.busy = false; if (wasChase) msg(tx(T.safe), 3); }
-  async function finish() { P.active = false; setObj(''); fx.showCard(tx(T.end), tx(T.endsub)); await W(5); fx.hideCard(); g.toMenu(); }
+  async function finish() { P.active = false; P.busy = true; setObj(''); g.locked = true; await fx.fade(1, 1.2); hud.hidden = true; weapon.show(false); fsm.go('p4_bridge'); }
   function useGate(s) { if (s.doorOpen) { audio.play('door', { channel: 'sfx', vol: 0.8 }); sectors.closeGate(s); return; }
     if (!s.paid) { const miss = items.missing(s.def.need); if (miss.length) { const names = [...new Set(miss)].map((k) => { const n = miss.filter((x) => x === k).length; return tx(ITEM_NAMES[k]) + (n > 1 ? ' ×' + n : ''); }); msg(tx(T.needs) + names.join('، '), 4); return; } s.def.need.forEach((k) => items.take(k)); s.paid = true; }
     audio.play('door', { channel: 'sfx' }); sectors.openGate(s); msg(tx(T.opened)); makeCp(); progress(); P.endGate = true; setObj(''); }

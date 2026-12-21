@@ -47,7 +47,7 @@ export function registerStory(g) {
     await g.assets.preload(night ? ['house', 'player', 'phone', 'car_key', 'flashlight', 'fridge', 'table'] : ['player'], (p) => { $('#loadBar').style.width = 5 + p * 90 + '%'; });
     if (night) { await world.ensureHouse(); await world.ensureProps(); } player.loadBody(await g.assets.model('player')); $('#loading').classList.remove('on');
     if (night) { world.show('house'); g.frozen = false; g.setPlaying(true); ui.show(true); g.input.setEnabled(true); g.input.lock(); player.root.visible = true; }
-    fsm.go(night ? 'night' : sv.k === 'road' ? 'road' : 'p3_arrive', sv); });
+    fsm.go(night ? 'night' : sv.k === 'road' ? 'road' : sv.k === 'p4' ? 'p4_lab' : 'p3_arrive', sv); });
 
   fsm.add('night', async () => {
     g.save({ k: 'night' });

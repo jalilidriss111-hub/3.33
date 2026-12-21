@@ -1,0 +1,26 @@
+// Part 4 strings: {ar,en,fr}. Falls back to en.
+const o = (ar, en, fr) => ({ ar, en, fr: fr || en });
+export const S4 = {
+  car: o('نجوت... لكن ذلك الشيء لم يكن حيواناً. شيء ما صنعه.', 'I survived... but that thing wasn\'t an animal. Something made it.', 'J\'ai survécu... mais cette chose n\'était pas un animal. Quelqu\'un l\'a créée.'),
+  ceo: o('أبقوا سجلات الاحتواء مختومة. الأطفال مجرد نماذج اختبار—وإذا سأل المجلس، فـ S.J.O.K. ما زالت جمعية خيرية.', 'Keep the containment logs sealed. The children are only subjects—if the board asks, S.J.O.K. is still a charity.', 'Gardez les registres scellés. Les enfants ne sont que des sujets—si le conseil demande, S.J.O.K. reste une association caritative.'),
+  vis: o('لا تقلقوا يا أبنائي... كدنا ننتهي منكم.', 'Don\'t worry, my children... we\'re almost done with you.', 'Ne vous inquiétez pas, mes enfants... nous en avons presque fini avec vous.'),
+  mega: o('المكان محاصر! سلّموا أنفسكم فوراً—وحدات التدخل السريع منتشرة في كل الأرجاء!', 'The facility is surrounded! Surrender immediately—tactical units are deployed everywhere!', 'Le site est encerclé ! Rendez-vous immédiatement—les unités d\'intervention sont partout !'),
+  news: o('أنباء عاجلة: بفضل أحد روّاد تلك السينما الذين نجوا بأعجوبة من الموت، انكشفت الحقيقة الكاملة وراء الفيلم المروع الذي عُرض في بداية القضية؛ حيث قادت الأدلة والتسجيلات التي سلّمها الناجي إلى فضح منظمة S.J.O.K. السرية. وعلى إثر ذلك، داهمت السلطات المكان في عين الحادث فور استلامها الأدلة، وأوقفت قيادتها، وحرّرت الأطفال المحتجزين في قبوها ومختبرها.', 'Breaking news: thanks to one of the cinema-goers who miraculously survived death, the full truth behind the terrifying film shown at the start of the case has come to light; the evidence and footage handed over by the survivor exposed the secret S.J.O.K. organization. Immediately after receiving the evidence, authorities raided the scene on site, arrested its leadership, and rescued the children held in its cellar and laboratory.'),
+  pass: o('حقاً... إنك بطل كبير.', 'Truly... you are a great hero.', 'Vraiment... vous êtes un grand héros.'),
+  hint: o('تسلّل داخل المختبر. لا تدع الحرّاس يرونك.', 'Sneak through the lab. Don\'t let the guards see you.'),
+  kcard: o('التقاط البطاقة', 'Take keycard'), cam: o('التقاط الكاميرا', 'Take camera'), note: o('قراءة الوثيقة', 'Read document'), vials: o('أخذ العيّنات', 'Take samples'), report: o('أخذ التقرير', 'Take report'),
+  gotKey: o('حصلت على بطاقة الدخول.', 'Keycard acquired.'), gotCam: o('الكاميرا تعمل — التسجيل جارٍ.', 'Camera on — recording.'), gotEv: o('تمّ جمع دليل.', 'Evidence collected.'),
+  take: o('إسقاط الحارس من الخلف', 'Takedown from behind'), cell: o('زنزانة الاحتجاز... ابحث عن مخرج.', 'Detention cell... find a way out.'), vent: o('الهروب عبر فتحة التهوية', 'Escape through the vent'),
+  useCard: o('استعمال البطاقة', 'Use keycard'), needCard: o('تحتاج بطاقة دخول من المختبر.', 'You need the lab keycard.'),
+  hide: o('اختباء', 'Hide'), leave: o('خروج', 'Come out'), hideNow: o('اختبئ خلف الصناديق!', 'Hide behind the crates!'), film: o('صوّر خزان العيّنات الضخم.', 'Film the giant specimen tank.'), filmed: o('تمّ التصوير.', 'Footage captured.'),
+  term: o('تدمير النظام', 'Destroy the system'), moreEv: o('تحتاج أدلة أكثر: العيّنات والتقرير والتصوير.', 'You need more: samples, report and footage.'), run: o('اهرب عبر الأنفاق!', 'Run through the tunnels!'), handover: o('تسليم الكاميرا والأدلة للشرطة...', 'Handing the camera and evidence to the police...'),
+  o_lab: o('اعثر على بطاقة الدخول والكاميرا', 'Find the keycard and the camera'), o_door: o('افتح الباب المعدني في النفق', 'Open the sci-fi door in the tunnel'), o_rooms: o('اجمع الأدلة من الغرفتين ثم تقدّم', 'Collect evidence from both rooms, then go on'),
+  o_cell: o('اهرب من الزنزانة', 'Escape the cell'), o_hide: o('اختبئ', 'Hide'), o_film: o('صوّر الخزان', 'Film the tank'), o_term: o('دمّر النظام عند الحاسوب', 'Destroy the system at the terminal'), o_run: o('اهرب نحو المخرج', 'Run to the exit'), o_street: o('تحدّث مع المارّ', 'Meet the passerby'),
+};
+export const NOTES4 = [
+  { t: o('بيان شحنة S.J.O.K.', 'S.J.O.K. Shipment Manifest'), b: o('الشحنة 17: عشرة أطفال — وجهة: القبو الشرقي. المصدر: ملجأ ضواحي المدينة. الاستلام عند القصر القديم (الصورة).', 'Shipment 17: ten children — destination: east cellar. Source: suburban shelter. Pickup at the old mansion (see image).'), img: 1 },
+  { t: o('نتيجة مختبر', 'Lab Result'), b: o('العيّنة B-9: تغيّر جيني مستقر. المخلوق الذي هرب كان العيّنة السابعة. ينبغي القضاء على الأدلة.', 'Sample B-9: stable gene alteration. The creature that escaped was subject seven. Destroy the evidence.') },
+  { t: o('كتيّب الجمعية', 'Charity Booklet'), b: o('«الجمعية العامة للأطفال» — نمنح كل طفل مستقبلاً. تبرّعوا اليوم.', '"Society General of Kids" — we give every child a future. Donate today.') },
+  { t: o('مذكّرة داخلية', 'Internal Memo'), b: o('إلى الحرس: زوّار الليل ممنوعون من الطابق السفلي. أي تسجيل يُصادر فوراً.', 'To guards: night visitors barred from the lower level. Any recording is confiscated at once.') },
+  { t: o('تقرير الاحتواء', 'Containment Report'), b: o('الخزّان المركزي: 12 كائناً قيد المراقبة. الأطفال في الحجرات الجانبية. لا مخرج إلا عبر النفق الأبيض.', 'Central tank: 12 subjects under observation. Children held in side cells. No exit except the white tunnel.') },
+];
