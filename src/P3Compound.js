@@ -34,7 +34,7 @@ export async function buildCompound(sec, s, rng) {
     const l = new THREE.PointLight(0xffd9a0, 14, 13, 1.6); l.userData.b = 14; l.position.set(cx - w * 0.1, 2.6, cz); root.add(l); s.dyn.push(l);
     for (let i = 0; i < 14; i++) { const x = x0 + 1.3 + rng() * (w - 2.6), z = z0 + 1.3 + rng() * (d - 2.6); if (Math.abs(x - px) > 1.1) s.zones[id].push(new V(x, 0.08, z)); }
     foot.push({ x0, x1, z0, z1 }); const dc = (door === 'n' || door === 's' ? cx : cz) + off, front = door === 'n' ? new V(dc, 0, z0 - 1.8) : door === 's' ? new V(dc, 0, z1 + 1.8) : door === 'w' ? new V(x0 - 1.8, 0, dc) : new V(x1 + 1.8, 0, dc); s.waypoints.push(front);
-    return { x0, x1, z0, z1, H, dc, front, r }; };
+    return { x0, x1, z0, z1, H, dc, front, r, door }; };
   const A = bld('A', -22, -18, 13, 9, 's', 0), B = bld('B', 2, -28, 16, 9, 's', -2), C = bld('C', 24, -24, 12, 9, 's', 0);
   const D = bld('D', 26, 16, 15, 10, 'w', 2.9, { w: [{ c: 13.1, w: 2.6, t: 'gap' }] }); const E = bld('E', -8, 22, 14, 11, 'n', 0), S = bld('S', -31, 12, 6, 5, 'e', 0);
   // weak wall panel in D's west wall (stalker ambush): replace a wall chunk by a removable panel
@@ -57,6 +57,10 @@ export async function buildCompound(sec, s, rng) {
   for (let i = 0; i < 60 && s.zones.yard.length < 34; i++) { const x = (rng() - 0.5) * 72, z = (rng() - 0.5) * 72; if (free(x, z, 0.5) && Math.hypot(x + 34, z) > 8) s.zones.yard.push(new V(x, 0, z)); }
   s.spots = s.zones.yard.slice(); for (let i = 0; i < 6; i++) s.waypoints.push(s.zones.yard[Math.floor(rng() * s.zones.yard.length)]);
   // ---- iron gate (user model) in the east wall; lifts up when opened. Collider is a separate invisible box.
+  // ---- exterior shells: the scanned abandoned house (barrack_s.glb) wraps every building (visual only; the grey walls inside stay as colliders)
+  { const sg = await loadGLB('models/barrack_s.glb'); if (sg) { const bb = new THREE.Box3().setFromObject(sg.scene), bs = bb.getSize(new V()), bc = bb.getCenter(new V()), dm = new THREE.MeshBasicMaterial({ color: 0x050607 });
+    for (const b of [A, B, C, D, E, S]) { const w = b.x1 - b.x0 + 0.7, d = b.z1 - b.z0 + 0.7, sy = (b.H + 1.5) / bs.y, h = new THREE.Group(), m = sg.scene.clone(); m.position.set(-bc.x, -bb.min.y, -bc.z); h.add(m); h.scale.set(w / bs.x, sy, d / bs.z); h.position.set((b.x0 + b.x1) / 2, -0.15, (b.z0 + b.z1) / 2); root.add(h);
+      const dp = new THREE.Mesh(new THREE.PlaneGeometry(1.7, 2.4), dm), o = 0.36 + 0.07; if (b.door === 's') { dp.position.set(b.dc, 1.2, b.z1 + o); } else if (b.door === 'n') { dp.position.set(b.dc, 1.2, b.z0 - o); dp.rotation.y = Math.PI; } else if (b.door === 'e') { dp.position.set(b.x1 + o, 1.2, b.dc); dp.rotation.y = Math.PI / 2; } else { dp.position.set(b.x0 - o, 1.2, b.dc); dp.rotation.y = -Math.PI / 2; } root.add(dp); } } }
   const k = 9.6 / 20.98, gate = new THREE.Group(); gate.position.set(40, 5.53 * k, gz); gate.rotation.y = Math.PI / 2; const gl = await loadGLB('models/iron_gate.glb'); const hold = new THREE.Group(); hold.scale.setScalar(k);
   if (gl) hold.add(gl.scene); else { for (let i = -4; i <= 4; i++) { const b = new THREE.Mesh(new THREE.BoxGeometry(0.12, 10, 0.12), M(0x4a3a2a)); b.position.x = i * 1.1; hold.add(b); } } gate.add(hold); root.add(gate); s.door = gate; s.doorY0 = gate.position.y; s.doorH = 5.6;
   s.doorCol = box(0.5, PH, 9.6, 40, 0, gz, wallM, true); s.doorCol.visible = false;

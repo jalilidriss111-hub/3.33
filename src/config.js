@@ -71,5 +71,6 @@ Object.assign(AUDIO, {
   p4_vo_news: { url: 'audio/p4_vo_news.mp3' }, p4_vo_passerby: { url: 'audio/p4_vo_passerby.mp3' }, p4_warm_laugh: { url: 'audio/p4_warm_laugh.mp3' },
   p4_happy_song: { url: 'audio/p4_happy_song.mp3' }, p4_door_scifi: { url: 'audio/p4_door_scifi.mp3', alias: 'door' }, p4_takedown: { url: 'audio/p4_takedown.mp3', alias: 'thud' },
   p4_drag: { url: 'audio/p4_drag.mp3', alias: 'thud' }, p4_glitch: { url: 'audio/p4_glitch.mp3', alias: 'beep' }, p4_camera_rec: { url: 'audio/p4_camera_rec.mp3', alias: 'click' },
+  p4_vo_cursed: { url: 'audio/p4_vo_cursed.mp3' }, p4_vo_metro: { url: 'audio/p4_vo_metro.mp3' },
   p4_pc_destroy: { url: 'audio/p4_pc_destroy.mp3', alias: 'crash' },
 });

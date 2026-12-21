@@ -1,6 +1,15 @@
 // Part 4 strings: {ar,en,fr}. Falls back to en.
 const o = (ar, en, fr) => ({ ar, en, fr: fr || en });
 export const S4 = {
+  cursed: o('عليّ أن أتجه الآن نحو ذلك المكان الملعون.', 'I have to head to that cursed place now.', 'Je dois aller maintenant vers cet endroit maudit.'),
+  metroT: o('محطة القطار المهجورة', 'Abandoned Train Station', 'Gare abandonnée'), metroS: o('الأنفاق ما زالت تتذكّر', 'The tunnels still remember', 'Les tunnels se souviennent'),
+  metroIn: o('هذه هي المحطة... لا بد أن المدخل السرّي هنا.', 'This is the station... the hidden entrance must be here.', 'Voici la station... l\'entrée secrète doit être ici.'),
+  mHint: o('ابحث عن فيوز ومفتاح النفق.', 'Look for a fuse and the tunnel key.'), o_exit: o('اخرج من المختبر عبر الممرّ الشمالي', 'Leave the lab through the north corridor'),
+  o_m1: o('ابحث عن الفيوز ومفتاح النفق', 'Find the fuse and the tunnel key'), o_m3: o('افتح باب الصيانة في نهاية الرصيف', 'Open the maintenance door at the end of the platform'), o_m4: o('ادخل النفق', 'Enter the tunnel'),
+  sgA: o('مستوى S.J.O.K. السفلي|الأنفاق — صيانة', 'S.J.O.K. LOWER LEVEL|MAINTENANCE TUNNEL'), sgB: o('النفق ب|المستودع القديم', 'TUNNEL B|OLD DEPOT'), sgC: o('مخرج|السطح', 'EXIT|SURFACE'),
+  fuse: o('أخذ الفيوز', 'Take fuse'), tkey: o('أخذ مفتاح النفق', 'Take tunnel key'), gotFuse: o('حصلت على فيوز.', 'Fuse acquired.'), gotTkey: o('حصلت على مفتاح النفق.', 'Tunnel key acquired.'),
+  breaker: o('تركيب الفيوز', 'Install fuse'), needFuse: o('تحتاج فيوزاً.', 'You need a fuse.'), powerOn: o('عادت الكهرباء.', 'Power restored.'), doorA: o('باب الصيانة', 'Maintenance door'), noPow: o('الباب بلا كهرباء.', 'The door has no power.'), needKey: o('الباب مقفل — تحتاج مفتاحاً.', 'Locked — you need a key.'),
+  inspect: o('فحص', 'Inspect'), sealB: o('هذا النفق يؤدي إلى مكان آخر... منهار.', 'This tunnel leads somewhere else... collapsed.'), sealC: o('مخرج السطح مسدود بإحكام.', 'The surface exit is sealed shut.'),
   car: o('نجوت... لكن ذلك الشيء لم يكن حيواناً. شيء ما صنعه.', 'I survived... but that thing wasn\'t an animal. Something made it.', 'J\'ai survécu... mais cette chose n\'était pas un animal. Quelqu\'un l\'a créée.'),
   ceo: o('أبقوا سجلات الاحتواء مختومة. الأطفال مجرد نماذج اختبار—وإذا سأل المجلس، فـ S.J.O.K. ما زالت جمعية خيرية.', 'Keep the containment logs sealed. The children are only subjects—if the board asks, S.J.O.K. is still a charity.', 'Gardez les registres scellés. Les enfants ne sont que des sujets—si le conseil demande, S.J.O.K. reste une association caritative.'),
   vis: o('لا تقلقوا يا أبنائي... كدنا ننتهي منكم.', 'Don\'t worry, my children... we\'re almost done with you.', 'Ne vous inquiétez pas, mes enfants... nous en avons presque fini avec vous.'),
