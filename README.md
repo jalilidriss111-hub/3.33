@@ -7,7 +7,7 @@ Story anchors/scales: `src/config.js`. Modules: AssetLoader, AudioUnlockManager,
 
 This is a vanilla JavaScript web app wrapped with Capacitor; the Android project is generated during the build and is not committed. The APK workflow runs on every push and can also be started with **Actions → Build Android debug APK → Run workflow**. Download the `android-debug-apk` artifact from the completed run; it is retained for 14 days. No repository secrets or environment variables are required.
 
-For a local build, use Node.js 24+, Java 21, and Android SDK platform 37/build-tools 37.0.0:
+For a local build, use Node.js 24+, Java 21, and Android SDK platform 36/build-tools 36.0.0:
 
 ```sh
 npm ci
