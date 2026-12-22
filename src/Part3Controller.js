@@ -142,7 +142,7 @@ export function registerPart3(g) {
     const b = C3.blur || 0; if (b > 0) { cam.fov = R.fov0 + Math.sin(performance.now() / 120) * 2.5 * b; cam.updateProjectionMatrix(); R.look.z = Math.sin(performance.now() / 300) * 0.05 * b; R.shake = Math.max(R.shake, 0.25 * b); document.documentElement.style.setProperty('--vig', Math.min(0.97, 0.75 + 0.2 * b)); if (!IS_TOUCH) $('#fx').style.backdropFilter = `blur(${(b * 2.2).toFixed(1)}px)`; }
     if (C3.crash && C3.tree && !C3.done) { const car = R.veh, f = new V(Math.sin(car.rotation.y), 0, Math.cos(car.rotation.y)).multiplyScalar(2).add(car.position); if (f.distanceTo(C3.tree.p) < 2.4) { C3.done = true; crash2(); } } }
   async function crash2() { const { R } = g.p2; R.driving = false; R.v = 0; R.shake = 2; audio.engine(false); audio.play('crash', { channel: 'sfx', vol: 1 }); setTimeout(() => audio.play('scream', { channel: 'sfx', vol: 0.8 }), 400); g.camera.fov = R.fov0; g.camera.updateProjectionMatrix(); $('#fx').style.backdropFilter = ''; document.documentElement.style.setProperty('--vig', Settings.v.vig); C3.blur = 0; R.mon.visible = false;
-    await W(0.9); await fx.fade(1, 0.5); fsm.go('p3_arrive'); }
+    await W(0.9); await fx.fade(1, 0.5); fsm.go('village'); }
   // ---------------- STATE: arrival at the Abandoned Sector (exit the wreck, title card, load first sector)
   fsm.add('p3_arrive', async (sv) => {
     const { R } = g.p2; fx.set(1); C3.on = false; C3.done = false; for (const t of C3.trees) { world.scene.remove(t.o); disposeTree(t.o); } C3.trees = []; if (C3.tree) { world.scene.remove(C3.tree.o); C3.tree = null; }

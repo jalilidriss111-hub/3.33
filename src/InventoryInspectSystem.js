@@ -32,6 +32,7 @@ export class InventoryInspectSystem {
   async inspect() {
     const id = this.slots[this.sel]; if (!id) return; const r = this.rend(); this.isc = new THREE.Scene(); this.isc.add(new THREE.HemisphereLight(0xffffff, 0x333344, 1.6)); const d = new THREE.DirectionalLight(0xffe0c0, 2.5); d.position.set(2, 3, 4); this.isc.add(d);
     this.piv = new THREE.Group(); this.isc.add(this.piv); const o = await buildItem(id, this.g.assets); this.fit(this.isc, o, 1.0); this.piv.add(o); this.isc.remove(o); this.piv.add(o); this.piv.rotation.set(0.3, 0, 0);
+    { let e = $('#inspDesc'); if (!e) { e = document.createElement('p'); e.id = 'inspDesc'; $('#insp').insertBefore(e, $('#bInspClose')); } const dsc = this.g.descFn && this.g.descFn(id); e.textContent = dsc || ''; e.style.display = dsc ? '' : 'none'; }
     $('#insp').classList.add('on'); const cv = $('#inspCanvas'); const w = Math.min(420, innerWidth * 0.8, innerHeight * 0.6); r.setSize(w, w, false); cv.style.width = cv.style.height = w + 'px';
     let drag = null; cv.onpointerdown = (e) => { drag = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); this.auto = false; };
     cv.onpointermove = (e) => { if (!drag) return; this.piv.rotation.y += (e.clientX - drag[0]) * 0.012; this.piv.rotation.x += (e.clientY - drag[1]) * 0.012; drag = [e.clientX, e.clientY]; };

@@ -19,6 +19,7 @@ import { registerStory } from './Story.js';
 import { registerPart2 } from './Part2Controller.js';
 import { registerPart3 } from './Part3Controller.js';
 import { registerPart4 } from './Part4Controller.js';
+import { registerVillage } from './VillageController.js';
 const $ = (s) => document.querySelector(s);
 
 export class Game {
@@ -43,7 +44,7 @@ export class Game {
     this.audio.onUnlock(() => { if (this.fsm.name === 'menu') this.audio.playMenuMusic(); });
     this.audio.loadAll().then(() => { if (this.audio.unlocked && this.fsm.name === 'menu' && !this.audio.menuH) this.audio.playMenuMusic(); });
     addEventListener('pointerdown', () => { const m = $('#menuVid'); if (m.paused && this.menu.open) m.play().catch(() => {}); });
-    this.grain(); registerStory(this); registerPart2(this); try { registerPart4(this); } catch (e) { console.error('Part4 init failed', e); } try { registerPart3(this); } catch (e) { console.error('Part3 init failed', e); } $('#loading').classList.remove('on');
+    this.grain(); registerStory(this); registerPart2(this); try { registerPart4(this); } catch (e) { console.error('Part4 init failed', e); } try { registerVillage(this); } catch (e) { console.error('Village init failed', e); } try { registerPart3(this); } catch (e) { console.error('Part3 init failed', e); } $('#loading').classList.remove('on');
     this.renderer.setAnimationLoop(() => this.tick()); this.toMenu(true);
   }
   resize() { const w = innerWidth, h = innerHeight; this.renderer.setPixelRatio(this.dpr()); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
