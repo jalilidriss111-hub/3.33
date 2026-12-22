@@ -82,8 +82,9 @@ export function registerPart3(g) {
     else { player.speedMul = P.hidden ? 0 : (P.tired ? 0.8 : 1); P.stam = Math.min(100, P.stam + (moving ? 6 : 14) * dt); if (P.tired && P.stam > 30) P.tired = false; if (moving && !P.hidden) { P.noiseT -= dt; if (P.noiseT <= 0) { P.noiseT = 1; noise(4.5); } } }
     // weapon input
     if (P.fireQ) { P.fireQ = false; shoot(); } const rk = k.has('KeyR'); if ((P.reloadQ || (rk && !rPrev)) && !P.hidden && P.gunOn) { weapon.reload(); P.reloadQ = false; } rPrev = rk; weapon.show(!P.hidden && !P.endCut && P.gunOn);
+    if (s.shells) for (const q of s.shells) { const b = q.b, ins = pl.x > b.x0 - 0.3 && pl.x < b.x1 + 0.3 && pl.z > b.z0 - 0.3 && pl.z < b.z1 + 0.3; q.h.visible = !ins; q.dp.visible = !ins; }
     // flashlight charge
-    if (g.inv.flashOn) { P.charge -= dt / 220; if (P.charge <= 0) { P.charge = 0; g.inv.flashOn = false; g.updateFlash(); } else g.flash.intensity = 70 * Math.min(1, P.charge * 5) * (P.charge < 0.12 && Math.random() < 0.25 ? 0.2 : 1); }
+    if (g.inv.flashOn) { P.charge -= dt / 220; if (P.charge <= 0) { P.charge = 0; g.inv.flashOn = false; g.updateFlash(); } else { const fk = Math.min(1, P.charge * 5) * (P.charge < 0.12 && Math.random() < 0.25 ? 0.2 : 1); g.flash.intensity = 70 * fk; g.torch.intensity = 3 * fk; } }
     bars();
     // events: wall break, gate crossing, preload
     if (s.wb && !P.wallDone && pl.distanceTo(s.wb.pos) < 8 && Math.abs(pl.y - s.wb.pos.y) < 2) wallBreak(s);

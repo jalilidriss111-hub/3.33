@@ -32,7 +32,7 @@ export class Game {
     this.fsm = new StateMachine(); this.fx = new SceneTransition(this.fsm); this.ui = new UI(); this.subs = new SubtitleManager();
     this.player = new CameraFPController(this.camera, Settings); this.scene.add(this.player.root); this.world = new World(this); this.interact = new Interactables(this.camera);
     this.inv = new InventoryInspectSystem(this); this.pauseMenu = new PauseMenu(this); this.menu = new MainMenu(this); this.tv = new TVOverlayController(this.world); this.frozen = false; this.hooks = []; this.resetters = [];
-    this.flash = new THREE.SpotLight(0xfff0d0, 0, 22, 0.5, 0.45, 1.2); this.flash.position.set(0.12, -0.08, 0); this.flash.target.position.set(0, 0, -5); this.camera.add(this.flash, this.flash.target);
+    this.flash = new THREE.SpotLight(0xfff0d0, 0, 38, 0.62, 0.5, 1); this.flash.position.set(0.12, -0.08, 0); this.flash.target.position.set(0, 0, -5); this.camera.add(this.flash, this.flash.target); this.torch = new THREE.PointLight(0xfff0d0, 0, 14, 1.3); this.torch.position.set(0, 0, 0.3); this.camera.add(this.torch);
     this.player.onJump = () => this.audio.play('jump', { channel: 'sfx' });
     this.applySettings(); addEventListener('resize', () => this.resize()); this.resize();
     this.input.on('pause', () => { if (this.playing && !this.invOpen) (this.paused ? this.resume() : this.pause()); else if (this.invOpen) this.closeInventory(); });
@@ -65,7 +65,7 @@ export class Game {
     if (this.sceneOn) this.renderer.render(this.scene, this.camera);
   }
   setPlaying(v) { this.playing = v; this.sceneOn = v; this.input.setEnabled(v && !this.paused); this.ui.show(v); if (!v) { this.ui.prompt(null); this.audio.footsteps(false); } }
-  updateFlash() { this.flash.intensity = this.inv.flashOn ? 30 : 0; }
+  updateFlash() { this.flash.intensity = this.inv.flashOn ? 30 : 0; this.torch.intensity = this.inv.flashOn ? 2.2 : 0; }
   async ensureTV() {}
   // Audio-timed VO + subtitle; resolves when the line is done.
   async say(n) { const d = this.audio.vo(n); this.subs.show('s' + n, d + 0.4); this._sk = false; this._sn = (this._sn || 0) + 1; const b = $('#skipBtn'); b.textContent = t('skip'); b.onclick = () => { this._sk = true; }; b.classList.add('on'); let el = 0; const f = (dt) => { el += dt; }; this.hooks.push(f);
