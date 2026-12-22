@@ -22,7 +22,7 @@ import { registerPart4 } from './Part4Controller.js';
 const $ = (s) => document.querySelector(s);
 
 export class Game {
-  async boot() {
+  async boot() { window.__g = this;
     Settings.load(); setLang(Settings.v.lang); this.debug = /debug/.test(location.search);
     this.renderer = new THREE.WebGLRenderer({ canvas: $('#c'), antialias: false, powerPreference: 'high-performance' });
     this.renderer.toneMapping = THREE.ACESFilmicToneMapping; this.renderer.outputColorSpace = THREE.SRGBColorSpace;
