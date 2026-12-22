@@ -20,7 +20,7 @@ export function registerStory(g) {
       world.show('cinema'); world.mood('cinema'); g.setPlaying(true); ui.show(false); g.input.setEnabled(false); g.locked = true; player.root.visible = false;
       player.spawn(CIN.seat.x, CIN.seat.y - player.pivot.position.y, CIN.seat.z, Math.PI, 0.03);
     }
-    await fx.fade(0, 1.5); await W(11);                                        // empty flickering screen, then the laugh
+    await fx.fade(0, 1.5); if (world.cinFP) world.cinFP.play(); await W(9); if (world.cinFP) { world.cinFP.stop(); world.cinScr.material.map = null; world.cinScr.material.needsUpdate = true; } await W(2);                                        // empty flickering screen, then the laugh
     audio.play('growl', { channel: 'sfx', vol: 0.5 }); audio.play('cinema_laugh', { channel: 'sfx' }); await W(2.6); await fx.fade(1, 1.2);
     $('#cut').classList.remove('on'); player.root.visible = true; fsm.go('bedroom');
   });
