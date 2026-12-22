@@ -9,8 +9,6 @@ const V = THREE.Vector3, DBL = new THREE.MeshBasicMaterial({ side: THREE.DoubleS
 export function decorateCar(car) {
   if (car.userData.dash) return; car.userData.dash = true; const s = P2.seat, g = new THREE.Group();
   const dark = new THREE.MeshStandardMaterial({ color: 0x0b0b0b, roughness: 0.9 });
-  const dash = new THREE.Mesh(new THREE.BoxGeometry(1.5, 0.22, 0.34), dark); dash.position.set(0, 0.86, 0.66); g.add(dash);
-  const wheel = new THREE.Mesh(new THREE.TorusGeometry(0.17, 0.017, 8, 24), dark); wheel.position.set(s.x, 0.98, 0.42); wheel.rotation.x = -0.9; g.add(wheel);
   const glow = new THREE.Mesh(new THREE.PlaneGeometry(0.2, 0.06), new THREE.MeshBasicMaterial({ color: 0x33ff99, fog: false })); glow.position.set(s.x, 0.96, 0.495); glow.rotation.x = -0.5; g.add(glow);
   const l = new THREE.PointLight(0x33ff99, 0.35, 1.8, 2); l.position.set(s.x, 0.97, 0.4); g.add(l); car.add(g); car.userData.dashGlow = [glow, l];
 }
@@ -131,7 +129,7 @@ export function registerPart2(g) {
     const out = car.localToWorld(new V(-1.3, 0, 0.4)); out.y = 0; const toG = gp.clone().sub(out); player.root.visible = true; player.spawn(out.x, 0, out.z, Math.atan2(-toG.x, -toG.z), 0); // on the last blink he is out of the car
     car.remove(g.camera); player.pivot.add(g.camera); g.camera.position.set(0, 0, 0); g.camera.rotation.set(0, 0, 0); R.cam = false; g.frozen = false; g.locked = true; g.input.setEnabled(false);
     await fx.fade(0, 1.0);
-    for (const n of [12, 16, 13, 17, 14, 18, 15]) await g.say(n);
+    for (const [n, k] of [[12, 13], [16, 12], [13, 14], [17, 15], [14, 16], [18, 17], [15, 18]]) await g.say(n, k);
     await W(1.4); g.say(19); await W(1.2); fsm.go('attack');
   });
 
