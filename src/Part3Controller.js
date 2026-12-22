@@ -8,6 +8,7 @@ import { Items, buildP3 } from './P3Items.js';
 import { ITEMS } from './items.js';
 import { disposeTree, IS_TOUCH } from './P3Loader.js';
 import { T, tx, ITEM_NAMES } from './P3Text.js';
+import { t as tr } from './i18n.js';
 const V = THREE.Vector3, $ = (s) => document.querySelector(s);
 // PART 3 — "Abandoned Sector": chase + 2nd crash, streamed sectors, sprint/hide, stalker, pistol, 30 items, hints, kill cutscenes, checkpoints.
 export function registerPart3(g) {
@@ -19,7 +20,7 @@ export function registerPart3(g) {
   hud.innerHTML = '<div id="p3bars"><i id="p3hp"><b></b></i><i id="p3st"><b></b></i><span id="p3ammo"></span></div><div id="p3msg" class="tx"></div><div id="p3hurt"></div><div id="p3hide"></div>' +
     '<div id="p3btns"><button class="hb" id="p3fire" aria-label="fire"><svg viewBox="0 0 24 24"><path d="M3 9h12l2-2h4v4h-3l-1 5h-4l-1-3H8l-1 5H3z"/></svg></button><button class="hb" id="p3rel" aria-label="reload"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a5 5 0 11-5 5H5a7 7 0 107-7z"/></svg></button><button class="hb" id="p3run" aria-label="sprint"><svg viewBox="0 0 24 24"><path d="M13 5a2 2 0 110-4 2 2 0 010 4zM9 22l2-7-3-3 1-5 4 1 2 3h4v2h-5l-2-3-1 3 3 3v6h-2v-5l-2-2-1 7z"/></svg></button></div>' +
     '<div id="p3pad" hidden><div class="box"><h3></h3><div id="p3disp"></div><div class="keys">' + [1,2,3,4,5,6,7,8,9,'⌫',0,'OK'].map((k) => '<button data-k="' + k + '">' + k + '</button>').join('') + '</div><div class="row2"><button id="p3no"></button></div></div></div><div id="p3note" hidden><div class="box"><p class="tx"></p><button id="p3nx"></button></div></div>';
-  document.body.appendChild(hud); weapon.hud = $('#p3ammo'); Object.assign(ITEMS, Object.fromEntries(['hammer', 'wrench', 'valve', 'cable', 'fuse', 'keycard', 'power_key', 'master_key', 'pistol'].map((k) => [k, { model: null, size: 0.18, rot: [0, 0, 0], p3: buildP3 }]))); g.inv.nameFn = (id) => items.name(id); g.inv.onChange = () => gunSync();
+  document.body.appendChild(hud); weapon.hud = $('#p3ammo'); Object.assign(ITEMS, Object.fromEntries(['hammer', 'wrench', 'valve', 'cable', 'fuse', 'keycard', 'power_key', 'master_key', 'pistol'].map((k) => [k, { model: null, size: 0.18, rot: [0, 0, 0], p3: buildP3 }]))); g.inv.nameFn = (id) => (ITEM_NAMES[id.replace(/X?\d+$/, '')] ? items.name(id) : tr('it_' + id)); g.inv.onChange = () => gunSync();
   const msg = (txt, sec = 3.2) => { const e = $('#p3msg'); e.textContent = txt; e.classList.add('on'); clearTimeout(msg.t); msg.t = setTimeout(() => e.classList.remove('on'), sec * 1000); };
   const setObj = (txt) => { ui.okey = null; ui.obj.textContent = txt ? '› ' + txt : ''; ui.obj.classList.toggle('on', !!txt); };
   const press = (id, on, off) => { const b = $(id); b.addEventListener('pointerdown', (e) => { e.preventDefault(); e.stopPropagation(); b.classList.add('on'); if (P.active && !g.paused) on(); }); const u = () => { b.classList.remove('on'); off && off(); }; ['pointerup', 'pointerleave', 'pointercancel'].forEach((ev) => b.addEventListener(ev, u)); };
@@ -84,7 +85,7 @@ export function registerPart3(g) {
     if (P.fireQ) { P.fireQ = false; shoot(); } const rk = k.has('KeyR'); if ((P.reloadQ || (rk && !rPrev)) && !P.hidden && P.gunOn) { weapon.reload(); P.reloadQ = false; } rPrev = rk; weapon.show(!P.hidden && !P.endCut && P.gunOn);
     if (s.shells) for (const q of s.shells) { const b = q.b, ins = pl.x > b.x0 - 0.3 && pl.x < b.x1 + 0.3 && pl.z > b.z0 - 0.3 && pl.z < b.z1 + 0.3; q.h.visible = !ins; q.dp.visible = !ins; }
     // flashlight charge
-    if (g.inv.flashOn) { P.charge -= dt / 220; if (P.charge <= 0) { P.charge = 0; g.inv.flashOn = false; g.updateFlash(); } else { const fk = Math.min(1, P.charge * 5) * (P.charge < 0.12 && Math.random() < 0.25 ? 0.2 : 1); g.flash.intensity = 70 * fk; g.torch.intensity = 3 * fk; } }
+    if (g.inv.flashOn) { P.charge -= dt / 220; if (P.charge <= 0) { P.charge = 0; g.inv.flashOn = false; g.updateFlash(); } else { const fk = Math.min(1, P.charge * 5) * (P.charge < 0.12 && Math.random() < 0.25 ? 0.2 : 1); g.flash.intensity = 120 * fk; g.torch.intensity = 5 * fk; g.torch.distance = 20; g.flash.distance = 45; } }
     bars();
     // events: wall break, gate crossing, preload
     if (s.wb && !P.wallDone && pl.distanceTo(s.wb.pos) < 8 && Math.abs(pl.y - s.wb.pos.y) < 2) wallBreak(s);
