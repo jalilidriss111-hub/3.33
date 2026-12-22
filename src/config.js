@@ -76,5 +76,6 @@ Object.assign(AUDIO, {
   p4_pc_destroy: { url: 'audio/p4_pc_destroy.mp3', alias: 'crash' },
 });
 
+Object.assign(AUDIO, { vf50: { url: 'audio/vo_50.mp3' }, vf51: { url: 'audio/vo_51.mp3' }, vf52: { url: 'audio/vo_52.mp3' }, vf53: { url: 'audio/vo_53.mp3' } });
 Object.assign(AUDIO, { vv30: { url: 'audio/vo_30.mp3' }, vv31: { url: 'audio/vo_31.mp3' }, vv32: { url: 'audio/vo_32.mp3' }, vv33: { url: 'audio/vo_33.mp3' }, vv36: { url: 'audio/vo_36.mp3' }, vv37: { url: 'audio/vo_37.mp3' }, vv38: { url: 'audio/vo_38.mp3' }, vv39: { url: 'audio/vo_39.mp3' }, vv40: { url: 'audio/vo_40.mp3' }, vv41: { url: 'audio/vo_41.mp3' },
   v_wind: { url: 'audio/v_wind.mp3' }, v_metal: { url: 'audio/v_metal.mp3' }, v_gate: { url: 'audio/v_gate.mp3' }, v_creak: { url: 'audio/v_creak.mp3' }, v_drag: { url: 'audio/v_drag.mp3' }, v_rope: { url: 'audio/v_rope.mp3' } });

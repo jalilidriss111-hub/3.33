@@ -4,7 +4,7 @@ const STAGES = [
   ['1 · السينما', 'start'], ['1 · الغرفة/الليل', { k: 'night' }], ['2 · الطريق', { k: 'road' }],
   ['3 · القرية المهجورة', 'village'], ['3 · المجمّع القديم (قطاع 0)', { k: 'p3', idx: 0 }], ['3 · المجمّع (قطاع 1)', { k: 'p3', idx: 1 }], ['3 · المجمّع (قطاع 2)', { k: 'p3', idx: 2 }], ['3 · المجمّع (قطاع 3)', { k: 'p3', idx: 3 }],
   ['4 · الجسر (سياقة ليلية)', 'bridge'], ['4 · المخبر', { k: 'p4', idx: 20 }], ['4 · محطة المترو', { k: 'p4', idx: 21 }], ['4 · الأنفاق', { k: 'p4', idx: 22 }], ['4 · غرفة الخزان', { k: 'p4', idx: 23 }],
-  ['4 · المداهمة', 'p4_raid'], ['4 · الأخبار', 'p4_news'], ['4 · النهاية', 'p4_epilogue'],
+  ['5 · القطار', 'f_train'], ['5 · المصعد', 'f_lift'], ['5 · الأرض الخضراء', 'f_green'], ['5 · المداهمة والضوء', 'f_raid'], ['5 · بعد 10 ساعات', 'f_house'], ['5 · الكريدتس', 'f_house'], ['4 · المداهمة (قديم)', 'p4_raid'], ['4 · الأخبار', 'p4_news'], ['4 · النهاية', 'p4_epilogue'],
 ];
 wait().then((g) => {
   const css = document.createElement('style'); css.textContent = '#djb{position:fixed;top:4px;left:4px;z-index:99999;width:30px;height:30px;border-radius:50%;border:1px solid #888;background:#000a;color:#fff;font:16px sans-serif;padding:0}#djp{position:fixed;top:38px;left:4px;z-index:99999;max-height:80vh;overflow:auto;background:#000d;border:1px solid #666;border-radius:6px;padding:4px;display:none;direction:rtl}#djp button{display:block;width:100%;margin:2px 0;padding:6px 10px;background:#222;color:#fff;border:1px solid #555;border-radius:4px;font:13px sans-serif;text-align:right}';
