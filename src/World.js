@@ -52,7 +52,7 @@ export class World {
   async ensureCinema() {
     if (this.cinema) return; const g = await this.assets.model('cinema'); this.cinemaOK = !!g; this.cinema = new THREE.Group(); if (g) this.cinema.add(g.scene);
         const h = CIN.screen.h, scr = new THREE.Mesh(new THREE.PlaneGeometry(h * 16 / 9, h), new THREE.MeshBasicMaterial({ color: 0x5a6676, toneMapped: false, side: THREE.DoubleSide }));
-    this.cinScr = scr; scr.scale.x = 1.23; scr.renderOrder = 5; scr.position.set(CIN.screen.cx, CIN.screen.cy, CIN.screen.z - 0.08); scr.rotation.y = Math.PI; this.cinema.add(scr);
+    this.cinScr = scr; this.cinFP = new FramePlayer(FRAMES.cinema); scr.scale.x = 1.23; scr.renderOrder = 5; scr.position.set(CIN.screen.cx, CIN.screen.cy, CIN.screen.z - 0.08); scr.rotation.y = Math.PI; this.cinema.add(scr);
     const l = new THREE.PointLight(0xaec8ff, 5, 14, 1.5); l.position.set(CIN.screen.cx, CIN.screen.cy, CIN.screen.z - 1.2); this.cinema.add(l, new THREE.HemisphereLight(0x556070, 0x111114, 0.9)); this.cinemaLight = l;
     this.scene.add(this.cinema); this.cinema.visible = false;
   }
@@ -74,5 +74,5 @@ export class World {
   hit(o, d, far) { this.ray.set(o, d); this.ray.far = far; const r = this.ray.intersectObjects(this.cols, false); return r[0] || null; }
   groundY(x, y, z) { this._o = this._o || new THREE.Vector3(); this._d = this._d || new THREE.Vector3(0, -1, 0); this._o.set(x, y, z); const h = this.hit(this._o, this._d, 4); return h ? h.point.y : null; }
   settle(p, fromY = 3) { const h = this.hit(new THREE.Vector3(p.x, fromY, p.z), new THREE.Vector3(0, -1, 0), 10); return h ? h.point.y : p.y; }
-  update(dt) { this.t += dt; if (this.cinScr && this.cinema.visible) { const k = 0.22 + Math.random() * 0.1 + (Math.random() < 0.04 ? 0.25 : 0); this.cinScr.material.color.setRGB(k * 0.85, k * 0.95, k * 1.12); } if (this.cinemaLight) this.cinemaLight.intensity = 4 + Math.random() * 2; const f = this.lights[1]; if (f && f.userData.house) f.intensity = f.userData.base * (Math.random() < 0.04 ? 0.2 : 1); }
+  update(dt) { this.t += dt; if (this.cinFP && this.cinFP.playing) { this.cinFP.update(dt); const m = this.cinScr.material; if (m.map !== this.cinFP.tex && this.cinFP.f >= 0) { m.map = this.cinFP.tex; m.color.set(0xffffff); m.needsUpdate = true; } if (m.map) { this.cinScr.visible = true; } } else if (this.cinScr && this.cinema.visible) { const k = 0.22 + Math.random() * 0.1 + (Math.random() < 0.04 ? 0.25 : 0); this.cinScr.material.color.setRGB(k * 0.85, k * 0.95, k * 1.12); } if (this.cinemaLight) this.cinemaLight.intensity = 4 + Math.random() * 2; const f = this.lights[1]; if (f && f.userData.house) f.intensity = f.userData.base * (Math.random() < 0.04 ? 0.2 : 1); }
 }
