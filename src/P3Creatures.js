@@ -3,6 +3,7 @@ import { cloneGLB, normalise, IS_TOUCH } from './P3Loader.js';
 const V = THREE.Vector3;
 function steer(world, pos, dir, step) { // move with simple wall avoidance (probe, then fan out)
   const o = new V(pos.x, 0.9, pos.z); for (const a of [0, 0.7, -0.7, 1.4, -1.4]) { const d = dir.clone().applyAxisAngle(new V(0, 1, 0), a); if (!world.hit(o, d, 0.9)) { pos.x += d.x * step; pos.z += d.z * step; const gy = world.groundY(pos.x, pos.y + 1.2, pos.z); if (gy !== null) pos.y = gy; return true; } } return false; }
+const gait = (h, dt, spd) => { if (!h) return; h._g = (h._g || 0) + dt * (2 + spd * 3.2); const k = Math.min(1, spd); h.position.y = Math.abs(Math.sin(h._g)) * 0.07 * k; h.rotation.z = Math.sin(h._g) * 0.07 * k; h.rotation.x = 0.1 * k + Math.sin(h._g * 2) * 0.03 * k; };
 function animate(mix, clips) { if (!mix || !clips || !clips[0]) return null; const a = mix.clipAction(clips[0]); a.play(); return a; }
 // ---------- The Stalker: unkillable; patrol -> investigate noise -> chase -> search; bullets only stagger it.
 export class Stalker {
@@ -32,7 +33,7 @@ export class Stalker {
     if (spd > 0) { const dir = new V(Math.sin(this.yaw), 0, Math.cos(this.yaw)); steer(w, this.pos, dir, spd * dt); }
     this.sync(dt, spd); }
   face(p, dt) { const dx = p.x - this.pos.x, dz = p.z - this.pos.z; if (dx * dx + dz * dz < 0.01) return; let d = Math.atan2(dx, dz) - this.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); this.yaw += d * Math.min(1, dt * 6); }
-  sync(dt, spd) { this.obj.position.copy(this.pos); this.obj.rotation.y = this.yaw; if (this.mix) { this.mix.timeScale = this.state === 'stun' ? 0.1 : 0.5 + spd * 0.35; this.mix.update(dt); } }
+  sync(dt, spd) { this.obj.position.copy(this.pos); this.obj.rotation.y = this.yaw; if (this.mix) { this.mix.timeScale = this.state === 'stun' ? 0.1 : 0.5 + spd * 0.35; this.mix.update(dt); } gait(this.obj.children[0], dt, spd); gait(this.obj.children[0], dt, spd); }
 }
 // ---------- Minor enemies (killable): necromorph + tribal monster
 const KINDS = { necro: { file: 'models/necromorph.glb', size: 1.85, byH: true, hp: 3, speed: 1.7, dmg: 12, r: 0.6 }, tribal: { file: 'models/tribal.glb', size: 2.7, byH: false, hp: 5, speed: 2.1, dmg: 18, r: 0.95 } };
@@ -57,5 +58,5 @@ export class Minors {
           else { d.wt = (d.wt || 0) - dt; if (!d.tg || d.wt <= 0 || d.pos.distanceTo(d.tg) < 1) { const a = Math.random() * 6.283, r = 2 + Math.random() * 5; d.tg = new V(d.home.x + Math.cos(a) * r, 0, d.home.z + Math.sin(a) * r); d.wt = 4 + Math.random() * 4; } const dx = d.tg.x - d.pos.x, dz = d.tg.z - d.pos.z, L = Math.hypot(dx, dz) || 1; d.yaw = Math.atan2(dx, dz); spd = 0.8; steer(this.g.world, d.pos, new V(dx / L, 0, dz / L), spd * dt); } }
         if (d.state === 'chase') { if (sees) { d.last = pl.clone(); d.lost = 0; } else d.lost += dt * (dist > 7 ? 1.8 : 1); const tgt = sees || !d.last ? pl : d.last, dx = tgt.x - d.pos.x, dz = tgt.z - d.pos.z, L = Math.hypot(dx, dz);
           if (d.lost > 2.8 || dist > 22) { d.state = 'wander'; d.home = d.pos.clone(); d.tg = null; } else { d.yaw = Math.atan2(dx, dz); if (L > 1.15) { spd = K.speed; steer(this.g.world, d.pos, new V(dx / L, 0, dz / L), spd * dt); } else if (sees) { d.cd = (d.cd || 0) - dt; if (d.cd <= 0) { d.cd = 1.3; hurt(K.dmg, d); } } } } }
-      o.position.copy(d.pos); o.rotation.y = d.yaw; if (d.mix) { d.mix.timeScale = spd > 0 ? Math.min(1.4, 0.4 + spd * 0.5) : 0.15; d.mix.update(dt); } } }
+      o.position.copy(d.pos); o.rotation.y = d.yaw; if (d.mix) { d.mix.timeScale = spd > 0 ? Math.min(1.4, 0.4 + spd * 0.5) : 0.15; d.mix.update(dt); } gait(o.children[0], dt, spd); } }
 }
