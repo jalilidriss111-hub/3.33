@@ -65,10 +65,10 @@ export class Game {
     if (this.sceneOn) this.renderer.render(this.scene, this.camera);
   }
   setPlaying(v) { this.playing = v; this.sceneOn = v; this.input.setEnabled(v && !this.paused); this.ui.show(v); if (!v) { this.ui.prompt(null); this.audio.footsteps(false); } }
-  updateFlash() { this.flash.intensity = this.inv.flashOn ? 30 : 0; this.torch.intensity = this.inv.flashOn ? 2.2 : 0; }
+  updateFlash() { this.flash.intensity = this.inv.flashOn ? 30 : 0; this.torch.intensity = this.inv.flashOn ? 4 : 0; }
   async ensureTV() {}
   // Audio-timed VO + subtitle; resolves when the line is done.
-  async say(n) { const d = this.audio.vo(n); this.subs.show('s' + n, d + 0.4); this._sk = false; this._sn = (this._sn || 0) + 1; const b = $('#skipBtn'); b.textContent = t('skip'); b.onclick = () => { this._sk = true; }; b.classList.add('on'); let el = 0; const f = (dt) => { el += dt; }; this.hooks.push(f);
+  async say(n, k) { const d = this.audio.vo(n); this.subs.show('s' + (k || n), d + 0.4); this._sk = false; this._sn = (this._sn || 0) + 1; const b = $('#skipBtn'); b.textContent = t('skip'); b.onclick = () => { this._sk = true; }; b.classList.add('on'); let el = 0; const f = (dt) => { el += dt; }; this.hooks.push(f);
     try { await this.fsm.until(() => el >= d + 0.5 || this._sk); } finally { this.hooks.splice(this.hooks.indexOf(f), 1); if (--this._sn <= 0) { this._sn = 0; b.classList.remove('on'); } }
     if (this._sk) { this._sk = false; this.audio.voH && this.audio.voH.stop(0.05); this.subs.clear(); } }
   // progress save (localStorage): night (Part 1 evening) < road (Part 2) < p3 sector n
