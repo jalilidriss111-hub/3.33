@@ -88,6 +88,8 @@ for (const [label, stage] of STAGES) {
 
 document.addEventListener('DOMContentLoaded', () => {
   document.body.append(btn, panel);
+  btn.style.cssText = 'position:fixed;top:12px;left:12px;z-index:2147483647;width:44px;height:44px;border-radius:50%;border:2px solid #fff;background:#e11d48;color:#fff;font:700 18px/1 sans-serif;display:flex;align-items:center;justify-content:center;cursor:pointer';
+
 });
 if (document.body) {
   document.body.append(btn, panel);
