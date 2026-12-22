@@ -12,7 +12,9 @@ export const SPEC = [
   S('hammer', 'A', 'tool'), S('wrench', 'S', 'tool'), S('valve', 'yard', 'part', 'valve', 0.4), S('cable', 'D', 'part'), S('fuse', 'B', 'part', 'fuse', 0.16), S('fuse', 'C', 'part', 'fuse', 0.16),
   S('keycard', 'E', 'key', 'keycard', 0.14), S('power_key', 'E', 'key', 'power_key', 0.16), S('master_key', 'C', 'key', 'master_key', 0.16, { hidden: true }), S('pistol', 'S', 'gun'),
 ];
-const BAG = ['tool', 'key', 'part', 'gun'], GLBS = { fuse: ['fuse', 0.16], keycard: ['keycard', 0.14], power_key: ['power_key', 0.16], master_key: ['master_key', 0.16], valve: ['valve', 0.4] };
+const BAG = ['tool', 'key', 'part', 'gun'], GLBS = { fuse: ['fuse', 0.16], keycard: ['keycard', 0.14], power_key: ['power_key', 0.16], master_key: ['master_key', 0.16], valve: ['valve', 0.4], hammer: ['tools', 0.4], wrench: ['tools', 0.4], battery: ['battery', 0.16], medkit: ['medkit', 0.3], pistol: ['@pistol', 0.3] };
+const gl = (id) => { const k = id.replace(/\d+$/, ''); if (GLBS[k]) return GLBS[k]; if (k.startsWith('note')) return [['notebook', 'papers', 'envelope'][(parseInt(id.replace(/\D/g, '')) || 0) % 3], 0.28]; return null; };
+const gp = (m) => (m[0][0] === '@' ? `models/${m[0].slice(1)}.glb` : `models/item_${m[0]}.glb`);
 const M = (c, r = 0.6, m = 0.3) => new THREE.MeshStandardMaterial({ color: c, roughness: r, metalness: m }), bx = (w, h, d, c, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), M(c)); m.position.set(x, y, z); return m; };
 export function proc(id) { const g = new THREE.Group(); const red = 0xb02020, steel = 0x9aa0a6;
   if (id === 'hammer') g.add(bx(0.05, 0.05, 0.4, 0x8a6238), bx(0.09, 0.09, 0.18, steel, 0, 0, -0.21));
@@ -21,7 +23,7 @@ export function proc(id) { const g = new THREE.Group(); const red = 0xb02020, st
   else if (id === 'pistol') g.add(bx(0.05, 0.07, 0.26, 0x2a2a2e), bx(0.045, 0.12, 0.07, 0x2a2a2e, 0, -0.08, 0.08));
   else if (id.startsWith('ammo')) g.add(bx(0.34, 0.2, 0.22, 0x4b5e34), bx(0.36, 0.04, 0.05, 0xe0bc28, 0, 0.04, 0));
   else g.add(bx(0.15, 0.15, 0.15, 0x9999bb)); return g; }
-export async function buildP3(id) { const m = GLBS[id]; if (m) { const r = await cloneGLB(`models/item_${m[0]}.glb`); if (r) return normalise(r.scene, m[1], false); } return proc(id); }
+export async function buildP3(id) { const m = gl(id); if (m) { const r = await cloneGLB(gp(m)); if (r) return normalise(r.scene, m[1], false); } return proc(id); }
 export class Items {
   constructor(g) { this.g = g; this.list = []; this.notes = []; this.code = ''; this.onGet = null; this.onFull = null; }
   count(id) { return this.g.inv.slots.filter((s) => s === id).length; }
@@ -36,7 +38,7 @@ export class Items {
       this.list.push({ sp, pos: p.clone(), amount: sp.kind === 'ammo' ? 8 + Math.floor(rng() * 9) : 0, obj: null, h: null, taken: false }); } }
   clear() { for (const i of this.list) this.despawn(i); this.list = []; }
   async spawn(i) { if (i.obj || i.loading) return; i.loading = true; const sp = i.sp; let o;
-    if (sp.model) { const r = await cloneGLB(`models/item_${sp.model}.glb`); o = r ? normalise(r.scene, sp.size, false) : null; } if (!o) o = proc(sp.id.replace(/\d+$/, '')); i.loading = false; if (i.taken || !this.list.includes(i)) return;
+    { const m = sp.model ? [sp.model, sp.size] : gl(sp.id); if (m) { const r = await cloneGLB(gp(m)); o = r ? normalise(r.scene, m[1], false) : null; } } if (!o) o = proc(sp.id.replace(/\d+$/, '')); i.loading = false; if (i.taken || !this.list.includes(i)) return;
     const ring = new THREE.Mesh(new THREE.RingGeometry(0.22, 0.3, 24).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: 0x66ccff, transparent: true, opacity: 0.25, blending: THREE.AdditiveBlending, depthWrite: false, fog: false })); ring.position.y = 0.02;
     const root = new THREE.Group(); root.add(ring, o); o.position.y += 0.08; root.position.copy(i.pos); root.rotation.y = Math.random() * 6; this.g.scene.add(root); i.obj = root;
     i.h = this.g.interact.add({ pos: () => i.pos.clone().setY(this.g.player.pos.y + 0.8), range: 2.1, label: () => (sp.kind === 'note' ? tx(T.read) : tx(T.take)) + ' · ' + this.name(sp.id), onUse: () => this.pickup(i) }); }
