@@ -136,6 +136,13 @@ export function registerFinale(g) {
     r.scene.scale.setScalar(S.house); r.scene.position.set(X, 0, 0); FG.add(r.scene); r.scene.updateMatrixWorld(true);
     return { tv: new V(X + A.tvScreen.x * S.house, A.tvScreen.y * S.house, A.tvScreen.z * S.house) };
   }
+  async function seatedPlayer(sx, sz) {
+    const r = await cloneGLB('models/player.glb'); if (!r) return null;
+    const avatar = normalise(r.scene, 1.7, true); avatar.position.set(sx, 0.05, sz); avatar.rotation.y = 0; FG.add(avatar);
+    const sit = (r.anims || []).find((a) => /sit/i.test(a.name));
+    if (sit) { const mixer = new THREE.AnimationMixer(r.scene); const action = mixer.clipAction(sit); action.setLoop(THREE.LoopRepeat); action.play(); tk.push((dt) => mixer.update(dt)); }
+    return avatar;
+  }
   function newsVideo(tx, ty, tz) {
     return new Promise((res) => {
       const v = document.createElement('video'); v.src = 'assets/video/news_broadcast.mp4';
@@ -155,8 +162,10 @@ export function registerFinale(g) {
     else if (hm.tv) { tx = hm.tv.x; ty = hm.tv.y; tz = hm.tv.z; }
     const tl = new THREE.PointLight(0x6699ff, 6, 8); tl.position.set(tx, 1.1, tz + 0.7); FG.add(tl); const lm = new THREE.PointLight(0xffd9a0, 5, 10); lm.position.set(tx + 2, 2.5, tz + 3); FG.add(lm); let t = 0; tk.push((dt) => { t += dt; tl.intensity = 5 + Math.sin(t * 7) * 1.5; });
     // player seated 2.6 m in front of the TV (TV assumed to face +z; change the +2.6 / yaw if your model differs)
-    const sx = X + A.sofa.x * S.house, sz = A.sofa.z * S.house, dx = tx - sx, dz = tz - sz;
-    player.spawn(sx, 0, sz, Math.atan2(-dx, -dz), Math.atan2(ty - 1.15, Math.hypot(dx, dz))); player.eyeDrop = 0.5; g.locked = true; g.input.setEnabled(false); world.bounds = { min: new V(X - 12, -5, -2), max: new V(X + 12, 10, 12) }; await fx.fade(0, 1.5);
+    const sx = X + A.sofa.x * S.house, sz = A.sofa.z * S.house;
+    await seatedPlayer(sx, sz);
+    // Cinematic over-the-shoulder framing: the seated character is between the camera and the TV.
+    player.spawn(sx, 0, sz - 2.7, Math.PI, -0.08); player.eyeDrop = 0.15; g.locked = true; g.input.setEnabled(false); world.bounds = { min: new V(X - 12, -5, -2), max: new V(X + 12, 10, 12) }; await fx.fade(0, 1.5);
     const videoDone = newsVideo(tx, ty, tz); await say('final_news_24', FT.v50, 12, true); await videoDone;
     await W(1.5); await say('vf51', FT.v51, 3); song = audio.play('p4_happy_song', { channel: 'ambient', vol: 0.02, loop: true }); let sv = 0.02; tk.push((dt) => { sv = Math.min(0.9, sv + dt * 0.035); gain(song, sv); });
     audio.play('p4_warm_laugh', { channel: 'sfx', vol: 0.9 }); await W(4); await fx.fade(1, 2.5); await say('vf52', FT.v52, 3); await say('vf53', FT.v53, 3); await W(1); g.clearSave(); credits(); });
