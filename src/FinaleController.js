@@ -132,13 +132,29 @@ export function registerFinale(g) {
   // ================= +10 HOURS: house TV (house_interior.glb slot, news video overlay, song ramp, siren stays)
   async function houseModel(X) {
     const r = await cloneGLB('models/house_interior.glb'); if (!r) return null;
-    // Match World.ensureHouse(): the authored house anchors are in centimetres and use S.house.
-    r.scene.scale.setScalar(S.house); r.scene.position.set(X, 0, 0); FG.add(r.scene); r.scene.updateMatrixWorld(true);
-    return { tv: new V(X + A.tvScreen.x * S.house, A.tvScreen.y * S.house, A.tvScreen.z * S.house) };
+    // Use the same transform as the playable house, then locate the actual couch meshes
+    // instead of using A.sofa (that anchor is for item placement, not the seat).
+    r.scene.scale.setScalar(S.house); r.scene.position.set(X, 0, 0); r.scene.visible = true;
+    r.scene.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; for (const m of [].concat(o.material || [])) if (m) { m.side = THREE.DoubleSide; m.needsUpdate = true; } } });
+    FG.add(r.scene); r.scene.updateMatrixWorld(true);
+    const tv = new V(X + A.tvScreen.x * S.house, A.tvScreen.y * S.house, A.tvScreen.z * S.house);
+    const couches = [];
+    r.scene.traverse((o) => {
+      if (!o.isObject3D || !/^couch(?:\.\d+)?$/i.test(o.name || '')) return;
+      const b = new THREE.Box3().setFromObject(o); if (b.isEmpty()) return;
+      const center = b.getCenter(new V()), size = b.getSize(new V());
+      couches.push({ center, size, box: b });
+    });
+    const side = couches.filter((c) => c.center.z < tv.z);
+    const pool = side.length ? side : couches;
+    pool.sort((a, b) => a.center.distanceToSquared(tv) - b.center.distanceToSquared(tv));
+    const c = pool[0];
+    const sofa = c ? new V(c.center.x, c.box.min.y + Math.min(0.48, c.size.y * 0.52), c.center.z) : new V(X + A.sofa.x * S.house, 0.45, A.sofa.z * S.house);
+    return { tv, sofa };
   }
-  async function seatedPlayer(sx, sz) {
+  async function seatedPlayer(sx, sy, sz, yaw) {
     const r = await cloneGLB('models/player.glb'); if (!r) return null;
-    const avatar = normalise(r.scene, 1.7, true); avatar.position.set(sx, 0.05, sz); avatar.rotation.y = 0; FG.add(avatar);
+    const avatar = normalise(r.scene, 1.7, true); avatar.position.set(sx, sy, sz); avatar.rotation.y = yaw; FG.add(avatar);
     const sit = (r.anims || []).find((a) => /sit/i.test(a.name));
     if (sit) { const mixer = new THREE.AnimationMixer(r.scene); const action = mixer.clipAction(sit); action.setLoop(THREE.LoopRepeat); action.play(); tk.push((dt) => mixer.update(dt)); }
     return avatar;
@@ -150,7 +166,7 @@ export function registerFinale(g) {
       const tex = new THREE.VideoTexture(v); tex.colorSpace = THREE.SRGBColorSpace;
       const mat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, side: THREE.DoubleSide });
       const screen = new THREE.Mesh(new THREE.PlaneGeometry(A.tvScreen.w * S.house, A.tvScreen.h * S.house), mat);
-      screen.position.set(tx, ty, tz + 0.012); FG.add(screen);
+      screen.position.set(tx, ty, tz - 0.012); screen.rotation.y = Math.PI; FG.add(screen);
       let done = false; const fin = (ok) => { if (done) return; done = true; screen.parent && screen.parent.remove(screen); tex.dispose(); mat.dispose(); v.removeAttribute('src'); v.load(); res(ok); };
       v.onended = () => fin(true); v.onerror = () => fin(false);
       v.play().catch(() => fin(false));
@@ -161,11 +177,13 @@ export function registerFinale(g) {
     if (!hm) { box(7, 0.2, 6, 0x5a4a3a, X, -0.1, 0, true); box(7, 0.2, 6, 0x777777, X, 3, 0); box(7, 3, 0.2, 0x8a8478, X, 1.5, -3, true); box(7, 3, 0.2, 0x8a8478, X, 1.5, 3, true); box(0.2, 3, 6, 0x8a8478, X - 3.5, 1.5, 0, true); box(0.2, 3, 6, 0x8a8478, X + 3.5, 1.5, 0, true); box(2.4, 0.7, 1, 0x3a4a6a, X, 0.35, 1.8); box(2.4, 0.6, 0.25, 0x3a4a6a, X, 0.9, 2.2); box(1.6, 0.5, 0.8, 0x2b2118, X, 0.25, -2.4); box(1.2, 0.7, 0.1, 0x66aaff, X, 0.95, -2.5, false, 0x3366aa); }
     else if (hm.tv) { tx = hm.tv.x; ty = hm.tv.y; tz = hm.tv.z; }
     const tl = new THREE.PointLight(0x6699ff, 6, 8); tl.position.set(tx, 1.1, tz + 0.7); FG.add(tl); const lm = new THREE.PointLight(0xffd9a0, 5, 10); lm.position.set(tx + 2, 2.5, tz + 3); FG.add(lm); let t = 0; tk.push((dt) => { t += dt; tl.intensity = 5 + Math.sin(t * 7) * 1.5; });
-    // player seated 2.6 m in front of the TV (TV assumed to face +z; change the +2.6 / yaw if your model differs)
-    const sx = X + A.sofa.x * S.house, sz = A.sofa.z * S.house;
-    await seatedPlayer(sx, sz);
-    // Cinematic over-the-shoulder framing: the seated character is between the camera and the TV.
-    player.spawn(sx, 0, sz - 2.7, Math.PI, -0.08); player.eyeDrop = 0.15; g.locked = true; g.input.setEnabled(false); world.bounds = { min: new V(X - 12, -5, -2), max: new V(X + 12, 10, 12) }; await fx.fade(0, 1.5);
+    // Seat the character on the nearest real couch mesh and aim both character and camera at the TV.
+    const sofa = hm && hm.sofa ? hm.sofa : new V(X + A.sofa.x * S.house, 0.45, A.sofa.z * S.house);
+    const dx = tx - sofa.x, dz = tz - sofa.z, dist = Math.max(0.1, Math.hypot(dx, dz));
+    const dirX = dx / dist, dirZ = dz / dist, yaw = Math.atan2(dirX, dirZ);
+    await seatedPlayer(sofa.x, sofa.y, sofa.z, yaw);
+    // Camera stays behind the seated character, on the TV's viewing side.
+    player.spawn(sofa.x - dirX * 2.35, 0, sofa.z - dirZ * 2.35, yaw, -0.08); player.eyeDrop = 0.15; g.locked = true; g.input.setEnabled(false); world.bounds = { min: new V(X - 12, -5, -2), max: new V(X + 12, 10, 12) }; await fx.fade(0, 1.5);
     const videoDone = newsVideo(tx, ty, tz); await say('final_news_24', FT.v50, 12, true); await videoDone;
     await W(1.5); await say('vf51', FT.v51, 3); song = audio.play('p4_happy_song', { channel: 'ambient', vol: 0.02, loop: true }); let sv = 0.02; tk.push((dt) => { sv = Math.min(0.9, sv + dt * 0.035); gain(song, sv); });
     audio.play('p4_warm_laugh', { channel: 'sfx', vol: 0.9 }); await W(4); await fx.fade(1, 2.5); await say('vf52', FT.v52, 3); await say('vf53', FT.v53, 3); await W(1); g.clearSave(); credits(); });
