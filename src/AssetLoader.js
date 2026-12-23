@@ -1,10 +1,11 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { clone as skClone } from 'three/addons/utils/SkeletonUtils.js';
 import { MODELS, PATH } from './config.js';
 // Loads/caches GLBs (null on failure -> callers use procedural fallbacks).
 export class AssetLoader {
-  constructor() { this.loader = new GLTFLoader(); this.cache = new Map(); }
+  constructor() { this.loader = new GLTFLoader(); this.loader.setMeshoptDecoder(MeshoptDecoder); this.cache = new Map(); }
   model(name) {
     if (!this.cache.has(name)) this.cache.set(name, this.loader.loadAsync(PATH + MODELS[name]).then(async (g) => { await fixMats(g); return g; }).catch((e) => { console.warn('GLB failed', name, e); return null; }));
     return this.cache.get(name);

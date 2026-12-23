@@ -142,7 +142,7 @@ export function registerFinale(g) {
     else if (hm.tv) { tx = hm.tv.x; tz = hm.tv.z; }
     const tl = new THREE.PointLight(0x6699ff, 6, 8); tl.position.set(tx, 1.1, tz + 0.7); FG.add(tl); const lm = new THREE.PointLight(0xffd9a0, 5, 10); lm.position.set(tx + 2, 2.5, tz + 3); FG.add(lm); let t = 0; tk.push((dt) => { t += dt; tl.intensity = 5 + Math.sin(t * 7) * 1.5; });
     // player seated 2.6 m in front of the TV (TV assumed to face +z; change the +2.6 / yaw if your model differs)
-    player.spawn(tx, 0, tz + 2.6, 0, Math.atan2(A.tvScreen.y * S.house - 1.15, 2.6)); player.eyeDrop = 0.5; g.locked = true; g.input.setEnabled(false); world.bounds = { min: new V(tx - 9, -5, tz - 9), max: new V(tx + 9, 10, tz + 9) }; await fx.fade(0, 1.5);
+    player.spawn(tx, 0, tz - 2.6, Math.PI, Math.atan2(A.tvScreen.y * S.house - 1.15, 2.6)); player.eyeDrop = 0.5; g.locked = true; g.input.setEnabled(false); world.bounds = { min: new V(tx - 9, -5, tz - 9), max: new V(tx + 9, 10, tz + 9) }; await fx.fade(0, 1.5);
     gain(sir, 0); const ok = await newsVideo(); if (!ok) await say('vf50', FT.v50, 6, true); gain(sir, 0.25);
     await W(1.5); await say('vf51', FT.v51, 3); song = audio.play('p4_happy_song', { channel: 'ambient', vol: 0.02, loop: true }); let sv = 0.02; tk.push((dt) => { sv = Math.min(0.9, sv + dt * 0.035); gain(song, sv); });
     audio.play('p4_warm_laugh', { channel: 'sfx', vol: 0.9 }); await W(4); await fx.fade(1, 2.5); await say('vf52', FT.v52, 3); await say('vf53', FT.v53, 3); await W(1); g.clearSave(); credits(); });
