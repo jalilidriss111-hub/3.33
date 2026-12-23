@@ -18,7 +18,7 @@ export class Interactables {
 export class SubtitleManager {
   constructor() { this.el = document.getElementById('subtitle'); this.key = null; this.t = 0; onLang(() => this.key && this.render()); }
   render() { const k = this.key; this.el.textContent = typeof k === 'object' ? (k[getLang()] || k.en) : t(k); this.el.classList.add('on'); }
-  show(key, sec) { this.key = key; this.t = sec; this.render(); }
+  show(key, sec) { try { if (JSON.parse(localStorage.getItem('n0333_settings') || '{}').subs === false) return; } catch (e) { /* ignore */ } this.key = key; this.t = sec; this.render(); }
   clear() { this.key = null; this.el.classList.remove('on'); }
   update(dt) { if (this.key && (this.t -= dt) <= 0) this.clear(); }
 }

@@ -1,5 +1,5 @@
 // Central config: asset manifest, world scales, story anchors.
-export const VERSION = 'V1.0.0';
+export const VERSION = 'v1.4.0';
 export const PATH = 'assets/';
 
 // World scales (house model is authored in ~cm, city is a 17-unit diorama, car in cm)

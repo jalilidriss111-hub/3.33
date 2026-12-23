@@ -33,7 +33,7 @@ export function registerFinale(g) {
   const use = (pos, label, fn, range = 3) => { let d = false; g.interact.add({ pos: () => pos, range, label: () => label, enabled: () => !d && !busy, onUse: () => { d = true; fn(); } }); };
 
   // ================= TRAIN
-  safe('f_train', async () => { const X = 1300; audio.stopAll && audio.stopAll(); open(0x07090f, 0.02, 1.3); busy = true;
+  safe('f_train', async () => { const X = 1300; g.save({ k: 'f', s: 'f_train' }); audio.stopAll && audio.stopAll(); open(0x07090f, 0.02, 1.3); busy = true;
     // platform strip along -z, train on the right (x+4.5), doors every 6m
     box(14, 0.5, 120, 0x555a60, X, -0.25, -40, true); box(1, 6, 120, 0x333, X - 7, 3, -40, true); box(1, 6, 120, 0x333, X + 7.2, 3, -40, true); box(14, 0.3, 120, 0x222, X, 6, -40);
     for (let i = 0; i < 12; i++) { const L = new THREE.PointLight(0xffe0a0, 7, 22); L.position.set(X, 5.3, 8 - i * 10); FG.add(L); box(1.2, 0.1, 0.3, 0xffffff, X, 5.9, 8 - i * 10, false, 0xffffff); }
@@ -85,7 +85,7 @@ export function registerFinale(g) {
     s.remove(); await flash(1, 0.5); fx.set(1); };
 
   // ================= RAID: spotlight continuity
-  safe('f_raid', async () => { const X = 1800; audio.stopAll && audio.stopAll(); open(0x010402, 0.012, 0.5); green(X, 0, 200); const hx = X, hz = 0; busy = true;
+  safe('f_raid', async () => { const X = 1800; g.save({ k: 'f', s: 'f_raid' }); audio.stopAll && audio.stopAll(); open(0x010402, 0.012, 0.5); green(X, 0, 200); const hx = X, hz = 0; busy = true;
     box(2.2, 0.15, 2.2, 0x15171a, hx, 0.05, hz, false); const pit = box(1.6, 0.2, 1.6, 0x000000, hx, 0.08, hz);
     const car = (x, z, yaw) => { const c = new THREE.Group(); const b = (w, h, d, col, X0, Y0, Z0, e) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(col, e)); m.position.set(X0, Y0, Z0); c.add(m); }; b(2, 0.7, 4.4, 0xe8e8ee, 0, 0.7, 0); b(1.7, 0.6, 2.2, 0x222a33, 0, 1.3, -0.2); b(2, 0.1, 0.5, 0x000000, 0, 0.3, 1.8); const r = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.15, 0.3), lam(0xff2222, 0xff0000)), bl = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.15, 0.3), lam(0x2244ff, 0x2244ff)); r.position.set(-0.4, 1.7, -0.2); bl.position.set(0.4, 1.7, -0.2); c.add(r, bl); c.position.set(x, 0, z); c.rotation.y = yaw; FG.add(c); const pl = new THREE.PointLight(0xff2222, 18, 26); pl.position.set(x, 2.5, z); FG.add(pl); let t = Math.random() * 3; tk.push((dt) => { t += dt; const on = Math.sin(t * 9) > 0; pl.color.setHex(on ? 0xff2222 : 0x2244ff); r.material.emissive.setHex(on ? 0xff0000 : 0x000000); bl.material.emissive.setHex(on ? 0x000000 : 0x2244ff); }); };
     car(hx - 14, hz - 7, 1.2); car(hx + 13, hz - 9, -1.1); car(hx - 12, hz + 11, 2.1); car(hx + 15, hz + 8, -2.2);
@@ -105,8 +105,8 @@ export function registerFinale(g) {
 
   // ================= +10 HOURS: house TV (house_interior.glb slot, news video overlay, song ramp, siren stays)
   async function houseModel(X) { const h = await slot('house_interior.glb', 8, false); if (!h) return null; const b = new THREE.Box3().setFromObject(h.o); h.o.position.set(X - (b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); FG.add(h.o); h.o.updateMatrixWorld(true); let tvp = null; h.o.traverse((o) => { if (!tvp && /tv|television|screen/i.test(o.name)) tvp = new THREE.Box3().setFromObject(o).getCenter(new V()); }); return { tv: tvp }; }
-  function newsVideo() { return new Promise((res) => { const v = document.createElement('video'); v.src = 'video/news.mp4'; v.setAttribute('playsinline', ''); v.playsInline = true; v.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(78%,640px);z-index:7;border:3px solid #6af;border-radius:6px;background:#000'; let d = false; const fin = (ok) => { if (d) return; d = true; v.remove(); res(ok); }; v.onended = () => fin(true); v.onerror = () => fin(false); document.body.appendChild(v); v.play().catch(() => fin(false)); }); }
-  safe('f_house', async () => { const X = 2000; audio.stopAll && audio.stopAll(); open(0x050507, 0.04, 0.5); hud.hidden = true; fx.set(1); fx.showCard(FT.title, ''); sir = audio.play('p4_siren', { channel: 'sfx', vol: 0.25, loop: true }); await W(3.5); fx.hideCard();
+  function newsVideo() { return new Promise((res) => { const v = document.createElement('video'); v.src = 'video/news_broadcast.mp4'; v.setAttribute('playsinline', ''); v.playsInline = true; v.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(78%,640px);z-index:7;border:3px solid #6af;border-radius:6px;background:#000'; let d = false; const fin = (ok) => { if (d) return; d = true; v.remove(); res(ok); }; v.onended = () => fin(true); v.onerror = () => fin(false); document.body.appendChild(v); v.play().catch(() => fin(false)); }); }
+  safe('f_house', async () => { const X = 2000; g.save({ k: 'f', s: 'f_house' }); audio.stopAll && audio.stopAll(); open(0x050507, 0.04, 0.5); hud.hidden = true; fx.set(1); fx.showCard(FT.title, ''); sir = audio.play('p4_siren', { channel: 'sfx', vol: 0.25, loop: true }); await W(3.5); fx.hideCard();
     const hm = await houseModel(X); let tx = X, tz = -2.5;
     if (!hm) { box(7, 0.2, 6, 0x5a4a3a, X, -0.1, 0, true); box(7, 0.2, 6, 0x777777, X, 3, 0); box(7, 3, 0.2, 0x8a8478, X, 1.5, -3, true); box(7, 3, 0.2, 0x8a8478, X, 1.5, 3, true); box(0.2, 3, 6, 0x8a8478, X - 3.5, 1.5, 0, true); box(0.2, 3, 6, 0x8a8478, X + 3.5, 1.5, 0, true); box(2.4, 0.7, 1, 0x3a4a6a, X, 0.35, 1.8); box(2.4, 0.6, 0.25, 0x3a4a6a, X, 0.9, 2.2); box(1.6, 0.5, 0.8, 0x2b2118, X, 0.25, -2.4); box(1.2, 0.7, 0.1, 0x66aaff, X, 0.95, -2.5, false, 0x3366aa); }
     else if (hm.tv) { tx = hm.tv.x; tz = hm.tv.z; }
@@ -115,7 +115,7 @@ export function registerFinale(g) {
     player.spawn(tx, 0, tz + 2.6, 0, 0); player.eyeDrop = 0.5; g.locked = true; g.input.setEnabled(false); world.bounds = { min: new V(tx - 9, -5, tz - 9), max: new V(tx + 9, 10, tz + 9) }; await fx.fade(0, 1.5);
     gain(sir, 0); const ok = await newsVideo(); if (!ok) await say('vf50', FT.v50, 6, true); gain(sir, 0.25);
     await W(1.5); await say('vf51', FT.v51, 3); song = audio.play('p4_happy_song', { channel: 'ambient', vol: 0.02, loop: true }); let sv = 0.02; tk.push((dt) => { sv = Math.min(0.9, sv + dt * 0.035); gain(song, sv); });
-    audio.play('p4_warm_laugh', { channel: 'sfx', vol: 0.9 }); await W(4); await fx.fade(1, 2.5); await say('vf52', FT.v52, 3); await say('vf53', FT.v53, 3); await W(1); localStorage.removeItem('c333'); credits(); });
+    audio.play('p4_warm_laugh', { channel: 'sfx', vol: 0.9 }); await W(4); await fx.fade(1, 2.5); await say('vf52', FT.v52, 3); await say('vf53', FT.v53, 3); await W(1); g.clearSave(); credits(); });
 
   function credits() { hud.hidden = true; fx.set(1); const d = document.createElement('div'); d.id = 'fcr'; d.innerHTML = `<h1>${FT.thanks}</h1><p>${FT.thanksAr}</p><p style="margin-top:22px;font-size:20px">${FT.dev}</p><p style="font-size:13px;opacity:.8;direction:ltr">${FT.roles}</p><button>${FT.menu}</button>`; document.body.appendChild(d); d.querySelector('button').onclick = () => { song && song.stop && song.stop(0.8); sir && sir.stop && sir.stop(0.8); song = sir = null; d.remove(); close(); fx.set(0); g.toMenu(); }; }
 }

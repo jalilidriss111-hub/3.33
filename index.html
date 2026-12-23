@@ -2,7 +2,7 @@
 <html lang="en"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <meta name="theme-color" content="#000"><title>03:33 — THE CINEMA NIGHTMARE</title>
-<link rel="stylesheet" href="css/style.css">
+<link rel="stylesheet" href="css/style.css"><link rel="stylesheet" href="css/menu.css">
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head><body data-device="pc">
 <svg width="0" height="0" style="position:absolute"><filter id="rough"><feTurbulence type="fractalNoise" baseFrequency=".035" numOctaves="3" seed="4"/><feDisplacementMap in="SourceGraphic" scale="7"/></filter></svg>
@@ -29,13 +29,20 @@
 <div id="menu" class="on">
   <video id="menuVid" src="assets/video/cinema_scene.mp4" muted loop playsinline webkit-playsinline autoplay preload="auto"></video><div class="shade"></div>
   <div class="mcol"><h1 id="title">03:33</h1><h2 id="sub">THE CINEMA NIGHTMARE</h2>
-    <ul id="menuList"><li data-act="continue" data-i18n="continue" style="display:none"></li><li data-act="start" data-i18n="start"></li><li data-act="settings" data-i18n="settings"></li><li data-act="controls" data-i18n="controls"></li><li data-act="language" data-i18n="language"></li><li data-act="exit" data-i18n="exit"></li></ul></div>
+    <ul id="menuList">
+      <li data-act="continue" style="display:none"><svg viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><span>متابعة · CONTINUE</span></li>
+      <li data-act="start"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="2" fill="none"/></svg><span>بداية جديدة · NEW GAME</span></li>
+      <li data-act="about"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 11v6M12 7.5v.5" stroke="currentColor" stroke-width="2.2" fill="none"/></svg><span>حول اللعبة · ABOUT THE GAME</span></li>
+      <li data-act="exit"><svg viewBox="0 0 24 24"><path d="M10 4H5v16h5M14 8l4 4-4 4M18 12H9" stroke="currentColor" stroke-width="2" fill="none"/></svg><span>خروج · EXIT</span></li>
+    </ul></div>
+  <button id="mGear" aria-label="settings"><svg viewBox="0 0 24 24"><path d="M12 8.5A3.5 3.5 0 1012 15.5 3.5 3.5 0 0012 8.5zm8.5 4.5v-2l-2.1-.5a6.6 6.6 0 00-.7-1.6l1.1-1.9-1.4-1.4-1.9 1.1c-.5-.3-1-.5-1.6-.7L13 3.5h-2l-.5 2.1c-.6.2-1.1.4-1.6.7L7 5.2 5.6 6.6l1.1 1.9c-.3.5-.5 1-.7 1.6L3.5 11v2l2.1.5c.2.6.4 1.1.7 1.6L5.2 17l1.4 1.4 1.9-1.1c.5.3 1 .5 1.6.7l.5 2.1h2l.5-2.1c.6-.2 1.1-.4 1.6-.7l1.9 1.1 1.4-1.4-1.1-1.9c.3-.5.5-1 .7-1.6z"/></svg></button>
   <div id="ver"></div><div id="mclock">03:33 AM</div>
 </div>
 
 <div id="panels">
   <div class="pnl" id="p_pause"><h3 data-i18n="pause"></h3><button id="pResume" data-i18n="resume"></button><button data-go="settings" data-i18n="settings"></button><button data-go="controls" data-i18n="controls"></button><button data-go="language" data-i18n="language"></button><button id="pRestart" data-i18n="restart"></button><button id="pMenu" data-i18n="mainmenu"></button></div>
   <div class="pnl" id="p_settings"><h3 data-i18n="settings"></h3><div id="sliders"></div><button class="pBack" data-i18n="back"></button></div>
+  <div class="pnl" id="p_about"><h3>حول اللعبة · ABOUT</h3><p class="tx" id="aboutTxt"></p><button class="pBack" data-i18n="back"></button></div>
   <div class="pnl" id="p_controls"><h3 data-i18n="controls"></h3><pre id="ctlText" class="tx"></pre><button class="pBack" data-i18n="back"></button></div>
   <div class="pnl" id="p_language"><h3 data-i18n="language"></h3><button data-lang="ar">العربية</button><button data-lang="en">English</button><button data-lang="fr">Français</button><button class="pBack" data-i18n="back"></button></div>
 </div>
@@ -44,7 +51,7 @@
   <div class="row2"><button id="bEquip"></button><button id="bInspect" data-i18n="inspect"></button><button id="bDrop" data-i18n="drop"></button></div><button id="bInvClose" data-i18n="close"></button></div></div>
 <div id="insp"><canvas id="inspCanvas" width="320" height="320"></canvas><button id="bInspClose" data-i18n="close"></button></div>
 <div id="end"><h2 data-i18n="tbc"></h2><p data-i18n="p1"></p><button id="bEnd1" data-i18n="restart"></button><button id="bEnd2" data-i18n="mainmenu"></button></div>
-<div id="card"></div><div id="fade"></div>
+<div id="fps" class="tx" style="display:none"></div><div id="card"></div><div id="fade"></div>
 <div id="loading" class="on"><span data-i18n="loading">LOADING</span><div class="bar"><i id="loadBar"></i></div></div>
 <script type="module" src="src/main.js"></script><script type="module" src="src/DevJump.js"></script></body></html>
 <script type="module" src="src/StageJump.js"></script>

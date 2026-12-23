@@ -1,12 +1,13 @@
 import { t, setLang, getLang, applyDOM } from './i18n.js';
 import { Settings } from './Settings.js';
 import { VERSION } from './config.js';
+import { buildSettings } from './SettingsUI.js';
 const $ = (s) => document.querySelector(s);
 // Shared overlay panels (pause / settings / controls / language) used by both pause and main menu.
 export class PauseMenu {
   constructor(game) {
     this.g = game; this.ctx = 'pause'; this.cur = null; this.root = $('#panels');
-    this.sliders(); this.bind(); this.langBtns();
+    buildSettings(game); this.bind(); this.langBtns();
   }
   sliders() {
     const box = $('#sliders'); const rows = [['master', 'master', 0, 1], ['menu', 'menumusic', 0, 1], ['ambient', 'ambient', 0, 1], ['voice', 'voice', 0, 1], ['sfx', 'sfx', 0, 1], ['sens', 'sens', 0.3, 2.5], ['bright', 'bright', 0.6, 1.8], ['grain', 'grain', 0, 0.6], ['grainRes', 'grainres', 60, 480], ['scan', 'scan', 0, 0.5], ['vig', 'vig', 0, 1]];
@@ -24,13 +25,15 @@ export class PauseMenu {
     document.querySelectorAll('.pBack').forEach((b) => { b.onclick = () => this.show(this.ctx === 'pause' ? 'pause' : null); });
     $('#ctlText').textContent = '';
   }
+  about() { $('#aboutTxt').textContent = 'قصة رعب نفسية: في الساعة 03:33 فجراً يبدأ كابوس السينما المهجورة... وتنتهي بكشف الحقيقة وإنقاذ الأطفال.\n\nA psychological horror story that begins at 03:33 AM in an abandoned cinema.\n\njaliiilx — Developer · Producer · Director · Story Writer\n' + VERSION; }
   show(name) { document.querySelectorAll('.pnl').forEach((p) => p.classList.remove('on')); this.cur = name; this.root.classList.toggle('on', !!name);
-    if (name) { const p = $('#p_' + name); p.classList.add('on'); if (name === 'controls') $('#ctlText').textContent = t(document.body.dataset.device === 'touch' ? 'ctl_touch' : 'ctl_pc'); } }
+    if (name) { const p = $('#p_' + name); p.classList.add('on'); if (name === 'about') this.about(); if (name === 'settings' && this.g._renderSettings) this.g._renderSettings(); if (name === 'controls') $('#ctlText').textContent = t(document.body.dataset.device === 'touch' ? 'ctl_touch' : 'ctl_pc'); } }
 }
 // Main menu: keyboard / pointer navigation, menu video background, audio-unlock hint.
 export class MainMenu {
-  constructor(game) { this.g = game; this.el = $('#menu'); this.items = [...document.querySelectorAll('#menuList li')]; this.i = 0; $('#ver').textContent = VERSION + ' - STORY MODE';
+  constructor(game) { this.g = game; this.el = $('#menu'); this.items = [...document.querySelectorAll('#menuList li')]; this.i = 0; $('#ver').textContent = VERSION + ' · 03:33 AM';
     this.items.forEach((li, n) => { li.onclick = () => { this.i = n; this.hl(); this.act(li.dataset.act); }; li.onmouseenter = () => { this.i = n; this.hl(); }; });
+    $('#mGear').onclick = () => { this.g.audio.onUnlock(() => {}); this.g.pauseMenu.show('settings'); };
     addEventListener('keydown', (e) => { if (!this.open || game.pauseMenu.cur) return; const v = this.vis(), c = Math.max(0, v.indexOf(this.items[this.i])); if (e.code === 'ArrowDown') { this.i = this.items.indexOf(v[(c + 1) % v.length]); this.hl(); } else if (e.code === 'ArrowUp') { this.i = this.items.indexOf(v[(c + v.length - 1) % v.length]); this.hl(); } else if (e.code === 'Enter') this.act(this.items[this.i].dataset.act); });
     this.hl(); }
   vis() { return this.items.filter((li) => li.style.display !== 'none'); }

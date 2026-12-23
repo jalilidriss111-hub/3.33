@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { Store } from './Storage.js';
 import { Settings } from './Settings.js';
 import { setLang, t, onLang } from './i18n.js';
 import { S, A, VIDEO } from './config.js';
@@ -50,10 +51,14 @@ export class Game {
   }
   resize() { const w = innerWidth, h = innerHeight; this.renderer.setPixelRatio(this.dpr()); this.renderer.setSize(w, h, false); this.camera.aspect = w / h; this.camera.updateProjectionMatrix(); }
   dpr() { const d = Settings.v.dpr; return d === 'auto' ? Math.min(devicePixelRatio || 1, 1.5) : Math.min(devicePixelRatio || 1, +d); }
-  applySettings() { const st = document.documentElement.style; st.setProperty('--vig', Settings.v.vig); st.setProperty('--scan', Settings.v.scan); this.audio.applySettings(); this.renderer.toneMappingExposure = Settings.v.bright; this.resize(); }
+  setShadows(on, res, spot) { const r = this.renderer, ch = r.shadowMap.enabled !== !!on, m = this.world.moon; r.shadowMap.enabled = !!on; r.shadowMap.type = THREE.PCFShadowMap; m.castShadow = !!on; if (on) { if (m.shadow.mapSize.x !== res) { m.shadow.mapSize.set(res, res); if (m.shadow.map) { m.shadow.map.dispose(); m.shadow.map = null; } } const c = m.shadow.camera; c.left = c.bottom = -32; c.right = c.top = 32; c.near = 1; c.far = 160; c.updateProjectionMatrix(); m.shadow.bias = -0.0006; if (!m.target.parent) this.scene.add(m.target); } this.flash.castShadow = !!on && !!spot; if (ch) this._shDirty = true; }
+  shadowSync() { const on = !!Settings.v.shadows; this.scene.traverse((o) => { if (!o.isMesh || !o.material || o.material.visible === false) return; if (o.castShadow !== on || o.receiveShadow !== on) { o.castShadow = o.receiveShadow = on; const ms = Array.isArray(o.material) ? o.material : [o.material]; if (this._shDirty) ms.forEach((m) => { m.needsUpdate = true; }); } }); this._shDirty = false; }
+  applySettings() { const v = Settings.v, st = document.documentElement.style; st.setProperty('--vig', v.vig); st.setProperty('--scan', v.scan); this.audio.applySettings(); this.renderer.toneMappingExposure = v.bright; this.camera.fov = v.fov || 75; this.camera.far = 400 * (v.viewDist || 1); this.setShadows(v.shadows, v.shadowRes || 1024, v.quality === 'ultra'); const fx = $('#fx'); fx && (fx.style.display = v.effects === false ? 'none' : ''); const fp = $('#fps'); fp && (fp.style.display = v.showFps ? '' : 'none'); this._sh = 0; this.resize(); }
   grain() { const c = $('#grain'), x = c.getContext('2d'); this._gcfg = () => { const w = Settings.v.grainRes | 0 || 160, h = Math.round(w * 9 / 16); if (c.width !== w) { c.width = w; c.height = h; this._im = x.createImageData(w, h); } }; this._gcfg(); this._gr = () => { this._gcfg(); const im = this._im, d = im.data, a = Math.round(Settings.v.grain * 255); for (let i = 0; i < d.length; i += 4) { d[i] = d[i + 1] = d[i + 2] = Math.random() * 255; d[i + 3] = a; } x.putImageData(im, 0, 0); }; this._gt = 0; }
   tick() {
-    const dt = Math.min(this.clock.getDelta(), 0.05); this._gt += dt; if (this._gt > 0.08 && !this.paused) { this._gt = 0; this._gr(); }
+    const cap = Settings.v.fps, now = performance.now(); if (cap > 0) { if (now - (this._lt || 0) < 1000 / cap - 2) return; } this._lt = now; this._fc = (this._fc || 0) + 1; if (now - (this._f0 || 0) > 1000) { if (Settings.v.showFps) { const e = $('#fps'); e && (e.textContent = this._fc + ' FPS'); } this._fc = 0; this._f0 = now; }
+    const dt = Math.min(this.clock.getDelta(), 0.05);
+    { const f = this.scene.fog, vd = Settings.v.viewDist || 1; if (f && f.density !== undefined) { if (f._s !== f.density) f._b = f.density; f.density = f._b / vd; f._s = f.density; } if (Settings.v.shadows) { this._sh = (this._sh || 0) - dt; if (this._sh <= 0 || this._shDirty) { this._sh = 2.5; this.shadowSync(); } const m = this.world.moon, p = this.player.pos; m.target.position.set(p.x, 0, p.z); m.position.set(p.x - 20, 40, p.z + 10); } else if (this._shDirty) this.shadowSync(); } this._gt += dt; if (this._gt > 0.08 && !this.paused) { this._gt = 0; this._gr(); }
     if (!this.paused) {
       this.fsm.update(dt); this.ui.update(dt); this.subs.update(dt);
       if (this.playing) {
@@ -75,7 +80,9 @@ export class Game {
     if (this._sk) { this._sk = false; this.audio.voH && this.audio.voH.stop(0.05); this.subs.clear(); } }
   // progress save (localStorage): night (Part 1 evening) < road (Part 2) < p3 sector n
   loadSave() { try { return JSON.parse(localStorage.getItem('c333')); } catch (e) { return null; } }
-  save(o) { const rk = (x) => (x ? (x.k === 'night' ? 1 : x.k === 'road' ? 2 : 3 + (x.idx || 0)) : 0); try { if (rk(o) >= rk(this.loadSave())) localStorage.setItem('c333', JSON.stringify(o)); } catch (e) { /* ignore */ } }
+  clearSave() { Store.remove('c333'); }
+  save(o) { try { localStorage.setItem('c333', JSON.stringify(o)); } catch (e) { /* ignore */ } Store.persist(); }
+  _oldSave(o) { const rk = (x) => (x ? (x.k === 'night' ? 1 : x.k === 'road' ? 2 : 3 + (x.idx || 0)) : 0); try { if (rk(o) >= rk(this.loadSave())) localStorage.setItem('c333', JSON.stringify(o)); } catch (e) { /* ignore */ } }
   continueGame() { const s = this.loadSave(); if (!s) return this.startGame(); this.menu.show(false); this.audio.stopMenuMusic(1); this.fsm.go('resume', s); }
   pause() { if (this.paused) return; this.paused = true; this.input.setEnabled(false); this.input.unlock(); this.audio.suspend(); document.querySelectorAll('video').forEach((v) => { if (!v.paused) { v.dataset.wasPlaying = 1; v.pause(); } });
     this.pauseMenu.ctx = 'pause'; this.pauseMenu.show('pause'); }
@@ -100,6 +107,6 @@ export class Game {
   }
   toMenu(first) { this.paused = false; this.pauseMenu.show(null); this.audio.resume(); this.clearRun(); this.setPlaying(false); this.pauseMenu.ctx = 'menu'; this.input.unlock(); this.menu.show(true); this.fsm.go('menu'); if (this.audio.unlocked) this.audio.playMenuMusic(); }
   restart() { this.paused = false; this.pauseMenu.show(null); this.audio.resume(); this.clearRun(); this.startGame(true); }
-  startGame() { this.menu.show(false); this.audio.stopMenuMusic(1);
+  startGame() { this.clearSave(); this.menu.show(false); this.audio.stopMenuMusic(1);
     this.fsm.go('cinema'); }
 }
