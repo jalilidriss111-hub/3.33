@@ -26,6 +26,10 @@ export const AUDIO = {
 };
 export const FRAMES = { cinema: { url: 'video/cinema_frames.jpg', cols: 8, w: 480, h: 270, count: 96, fps: 12, loop: false }, news: { url: 'video/news_frames.jpg', cols: 12, w: 240, h: 180, count: 168, fps: 10, loop: true } };
 export const VIDEO = { cinema: PATH + 'video/cinema_scene.mp4', news: PATH + 'video/news_broadcast.mp4' };
+Object.assign(AUDIO, {
+  raid_surrounded_23: { url: 'audio/23.mp3' },
+  final_news_24: { url: 'audio/24.mp3' },
+});
 
 // ---- HOUSE anchors: model-local cm (x, z on the floor plane). Converted with S.house at runtime.
 // Tip: open the game with ?debug to see live player coords in these units.

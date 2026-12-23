@@ -105,6 +105,7 @@ export function registerFinale(g) {
       policeVehicle(hx - 12, hz + 11, 2.1, 'swat_van.glb'),
       policeVehicle(hx + 15, hz + 8, -2.2, 'swat_van.glb')
     ]);
+    const raidVoice = audio.play('raid_surrounded_23', { channel: 'voice', vol: 1 }); g.subs.show(ar(FT.raid_surrounded), Math.max(4, raidVoice && raidVoice.duration ? raidVoice.duration : 4));
     const pos = [[-9, -3], [-8, 4], [8, -3], [9, 4], [0, -10], [-5, 9], [6, 9]]; for (const [dx, dz] of pos) { await guardAt(hx + dx, hz + dz, Math.atan2(-dx, -dz)); }
     // helicopter
     const hel = new THREE.Group(); const hm = await slot('hind_attack_helicopter.glb', 12, false); let rot = null, rot2 = null;
@@ -126,7 +127,7 @@ export function registerFinale(g) {
     heli = audio.play('p4_heli', { channel: 'sfx', vol: 0.9, loop: true }); sir = audio.play('p4_siren', { channel: 'sfx', vol: 0.6, loop: true }); await W(0.3); const e0 = 0.9; flash(0, 2.5); await fsm.anim(2.5, (p) => { player.eyeDrop = e0 * (1 - p); });
     // helicopter beam sweeps over the ground toward the hatch, continuing the white exit light
     const h0 = hel.position.clone(), h1 = new V(hx - 6, 20, hz + 12), t0 = tgt.clone(); await fsm.anim(6, (p) => { const q = p * p * (3 - 2 * p); hel.position.lerpVectors(h0, h1, q); tgt.lerpVectors(t0, new V(hx, 0, hz), q); hel.lookAt(tgt.x, 20, tgt.z); });
-    await W(1.5); await flash(1, 0.8); await fx.fade(1, 0.01); await flash(0, 0.01); heli && heli.stop(0.5); heli = null; close(); hud.hidden = true; fsm.go('f_house'); });
+    await W(1.5); await flash(1, 0.8); await fx.fade(1, 0.01); await flash(0, 0.01); heli && heli.stop(0.5); heli = null; sir && sir.stop(0.4); sir = null; close(); hud.hidden = true; g.p4 && g.p4.cleanupForFinale && g.p4.cleanupForFinale(); $('#loading').classList.add('on'); fx.showCard(FT.title, ''); fsm.go('f_house'); });
 
   // ================= +10 HOURS: house TV (house_interior.glb slot, news video overlay, song ramp, siren stays)
   async function houseModel(X) {
@@ -135,15 +136,28 @@ export function registerFinale(g) {
     r.scene.scale.setScalar(S.house); r.scene.position.set(X, 0, 0); FG.add(r.scene); r.scene.updateMatrixWorld(true);
     return { tv: new V(X + A.tvScreen.x * S.house, A.tvScreen.y * S.house, A.tvScreen.z * S.house) };
   }
-  function newsVideo() { return new Promise((res) => { const v = document.createElement('video'); v.src = 'assets/video/news_broadcast.mp4'; v.setAttribute('playsinline', ''); v.playsInline = true; v.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(78%,640px);z-index:7;border:3px solid #6af;border-radius:6px;background:#000'; let d = false; const fin = (ok) => { if (d) return; d = true; v.remove(); res(ok); }; v.onended = () => fin(true); v.onerror = () => fin(false); document.body.appendChild(v); v.play().catch(() => fin(false)); }); }
-  safe('f_house', async () => { const X = 2000; g.save({ k: 'f', s: 'f_house' }); audio.stopAll && audio.stopAll(); open(0x050507, 0.04, 0.5); hud.hidden = true; fx.set(1); fx.showCard(FT.title, ''); sir = audio.play('p4_siren', { channel: 'sfx', vol: 0.25, loop: true }); await W(3.5); fx.hideCard();
-    const hm = await houseModel(X); let tx = X, tz = -2.5;
+  function newsVideo(tx, ty, tz) {
+    return new Promise((res) => {
+      const v = document.createElement('video'); v.src = 'assets/video/news_broadcast.mp4';
+      v.setAttribute('playsinline', ''); v.playsInline = true; v.muted = true; v.loop = false;
+      const tex = new THREE.VideoTexture(v); tex.colorSpace = THREE.SRGBColorSpace;
+      const mat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, side: THREE.DoubleSide });
+      const screen = new THREE.Mesh(new THREE.PlaneGeometry(A.tvScreen.w * S.house, A.tvScreen.h * S.house), mat);
+      screen.position.set(tx, ty, tz + 0.012); FG.add(screen);
+      let done = false; const fin = (ok) => { if (done) return; done = true; screen.parent && screen.parent.remove(screen); tex.dispose(); mat.dispose(); v.removeAttribute('src'); v.load(); res(ok); };
+      v.onended = () => fin(true); v.onerror = () => fin(false);
+      v.play().catch(() => fin(false));
+    });
+  }
+  safe('f_house', async () => { const X = 2000; g.save({ k: 'f', s: 'f_house' }); audio.stopAll && audio.stopAll(); open(0x050507, 0.04, 0.5); hud.hidden = true; fx.set(1); $('#loading').classList.add('on'); fx.showCard(FT.title, ''); await W(2.5);
+    const hm = await houseModel(X); $('#loading').classList.remove('on'); fx.hideCard(); let tx = X, ty = 0.936, tz = 5.144;
     if (!hm) { box(7, 0.2, 6, 0x5a4a3a, X, -0.1, 0, true); box(7, 0.2, 6, 0x777777, X, 3, 0); box(7, 3, 0.2, 0x8a8478, X, 1.5, -3, true); box(7, 3, 0.2, 0x8a8478, X, 1.5, 3, true); box(0.2, 3, 6, 0x8a8478, X - 3.5, 1.5, 0, true); box(0.2, 3, 6, 0x8a8478, X + 3.5, 1.5, 0, true); box(2.4, 0.7, 1, 0x3a4a6a, X, 0.35, 1.8); box(2.4, 0.6, 0.25, 0x3a4a6a, X, 0.9, 2.2); box(1.6, 0.5, 0.8, 0x2b2118, X, 0.25, -2.4); box(1.2, 0.7, 0.1, 0x66aaff, X, 0.95, -2.5, false, 0x3366aa); }
-    else if (hm.tv) { tx = hm.tv.x; tz = hm.tv.z; }
+    else if (hm.tv) { tx = hm.tv.x; ty = hm.tv.y; tz = hm.tv.z; }
     const tl = new THREE.PointLight(0x6699ff, 6, 8); tl.position.set(tx, 1.1, tz + 0.7); FG.add(tl); const lm = new THREE.PointLight(0xffd9a0, 5, 10); lm.position.set(tx + 2, 2.5, tz + 3); FG.add(lm); let t = 0; tk.push((dt) => { t += dt; tl.intensity = 5 + Math.sin(t * 7) * 1.5; });
     // player seated 2.6 m in front of the TV (TV assumed to face +z; change the +2.6 / yaw if your model differs)
-    player.spawn(tx, 0, tz - 2.6, Math.PI, Math.atan2(A.tvScreen.y * S.house - 1.15, 2.6)); player.eyeDrop = 0.5; g.locked = true; g.input.setEnabled(false); world.bounds = { min: new V(tx - 9, -5, tz - 9), max: new V(tx + 9, 10, tz + 9) }; await fx.fade(0, 1.5);
-    gain(sir, 0); const ok = await newsVideo(); if (!ok) await say('vf50', FT.v50, 6, true); gain(sir, 0.25);
+    const sx = X + A.sofa.x * S.house, sz = A.sofa.z * S.house, dx = tx - sx, dz = tz - sz;
+    player.spawn(sx, 0, sz, Math.atan2(-dx, -dz), Math.atan2(ty - 1.15, Math.hypot(dx, dz))); player.eyeDrop = 0.5; g.locked = true; g.input.setEnabled(false); world.bounds = { min: new V(X - 12, -5, -2), max: new V(X + 12, 10, 12) }; await fx.fade(0, 1.5);
+    const videoDone = newsVideo(tx, ty, tz); await say('final_news_24', FT.v50, 12, true); await videoDone;
     await W(1.5); await say('vf51', FT.v51, 3); song = audio.play('p4_happy_song', { channel: 'ambient', vol: 0.02, loop: true }); let sv = 0.02; tk.push((dt) => { sv = Math.min(0.9, sv + dt * 0.035); gain(song, sv); });
     audio.play('p4_warm_laugh', { channel: 'sfx', vol: 0.9 }); await W(4); await fx.fade(1, 2.5); await say('vf52', FT.v52, 3); await say('vf53', FT.v53, 3); await W(1); g.clearSave(); credits(); });
 

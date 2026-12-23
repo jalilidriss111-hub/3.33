@@ -103,7 +103,7 @@ export function registerPart4(g) {
   async function loadChamber() { if (chDone) return; chDone = true; const gl = await loadGLB('models/chamber.glb'); if (!gl || !areas.chamber) return; const k = 0.115, ph = 0.321706, cs = Math.cos(ph), sn = Math.sin(ph), gmat = { glass: new THREE.MeshLambertMaterial({ color: 0x66ffcc, transparent: true, opacity: 0.22, depthWrite: false, side: THREE.DoubleSide }), wall: new THREE.MeshLambertMaterial({ color: 0x88a89f, side: THREE.DoubleSide }), alt: new THREE.MeshLambertMaterial({ color: 0x6f8a96, side: THREE.DoubleSide }) }, acc = new Map(); gl.scene.updateMatrixWorld(true);
     gl.scene.traverse((o) => { if (!o.isMesh) return; const G = o.geometry, Pp = G.attributes.position, ix = G.index ? G.index.array : null, n = ix ? ix.length : Pp.count, key = /bulb/i.test(o.material.name || '') ? 'glass' : /Merged/i.test(o.material.name || '') ? 'alt' : 'wall', out = acc.get(key) || []; acc.set(key, out); const v = new V(), w = [new V(), new V(), new V()];
       for (let t = 0; t < n; t += 3) { let cx = 0, cy = 0, cz = 0; for (let e = 0; e < 3; e++) { v.fromBufferAttribute(Pp, ix ? ix[t + e] : t + e).applyMatrix4(o.matrixWorld); w[e].set((v.x * cs + v.z * sn) * k - 0.1, v.y * k, (-v.x * sn + v.z * cs) * k + CZ); cx += w[e].x; cy += w[e].y; cz += w[e].z; } cx /= 3; cy /= 3; cz /= 3; const r = Math.hypot(cx, cz - CZ);
-        if (cz > -79.9) continue; if (cy > 0.12 && cy < 2.8 && r > 5.4 && r < 11.7) continue; if (Math.abs(cx) < 3.4 && cz > -91.5 && cy < 4.6) continue; if (cx > 9 && Math.abs(cz - CZ) < 1.5 && cy < 3.4) continue; for (let e = 0; e < 3; e++) out.push(w[e].x, w[e].y, w[e].z); } });
+        if (cy > 0.12 && cy < 2.8 && r > 5.4 && r < 11.7) continue; if (Math.abs(cx) < 3.4 && cz > -91.5 && cy < 4.6) continue; if (cx > 9 && Math.abs(cz - CZ) < 1.5 && cy < 3.4) continue; for (let e = 0; e < 3; e++) out.push(w[e].x, w[e].y, w[e].z); } });
     for (const [key, arr] of acc) { if (!arr.length) continue; const geo = new THREE.BufferGeometry(); geo.setAttribute('position', new THREE.BufferAttribute(new Float32Array(arr), 3)); geo.computeVertexNormals(); const m = new THREE.Mesh(geo, gmat[key]); m.frustumCulled = false; areas.chamber.add(m); } }
   async function loadGuards() { const gl = await loadGLB('models/guard.glb'); if (!gl) return null; const root = gl.scene.clone(); root.updateMatrixWorld(true); const bb = new THREE.Box3().setFromObject(root), sz = bb.getSize(new V()), k = 1.85 / Math.max(0.01, sz.y), c = bb.getCenter(new V()); const ims = [];
     root.traverse((o) => { if (!o.isMesh) return; const geo = o.geometry.clone(); geo.applyMatrix4(o.matrixWorld); geo.translate(-c.x, -bb.min.y, -c.z); { const Pp = geo.attributes.position, Nn = geo.attributes.normal; for (let i = 0; i < Pp.count; i++) { const x = Pp.getX(i), y = Pp.getY(i); if (Math.abs(x) > 0.27 && y > 1.0 && y < 1.7) { const sg = Math.sign(x), th = -sg * 1.42, px = sg * 0.27, py = 1.41, vx = x - px, vy = y - py, cs = Math.cos(th), sn = Math.sin(th); Pp.setXY(i, px + vx * cs - vy * sn, py + vx * sn + vy * cs); if (Nn) { const nx = Nn.getX(i), ny = Nn.getY(i); Nn.setXY(i, nx * cs - ny * sn, nx * sn + ny * cs); } } } } const im = new THREE.InstancedMesh(geo, o.material, GN); im.frustumCulled = false; im.instanceMatrix.setUsage(THREE.DynamicDrawUsage); ims.push(im); });
@@ -254,8 +254,20 @@ export function registerPart4(g) {
     $('#loading').classList.add('on'); await metroBuild(); $('#loading').classList.remove('on'); world.cols = cols; world.bounds = { min: new V(OX - 8, -50, -108), max: new V(OX + 12, 50, 7.8) }; const sc = world.scene; sc.background = new THREE.Color(0x040507); sc.fog = new THREE.FogExp2(0x040507, 0.012); world.amb.intensity = 0.8; world.moon.intensity = 0;
     P.metro = true; P.active = true; hud.hidden = false; q('.rec').classList.toggle('on', true); player.spawn(mtX(3), 0, 5, 0, 0); player.speedMul = 1; player.root.visible = false; g.camera.parent !== player.pivot && player.pivot.add(g.camera); guards && (guards.grp.visible = false); if (fromResume) initInv(true); else ensureNames(); if (!g.inv.has('flashlight')) { g.inv.add('flashlight'); } g.inv.equipped = 'flashlight'; g.inv.flashOn = true; g.updateFlash(); g.save({ k: 'p4', idx: 21 }); audio.startAmbient();
     fx.showCard(tx(S4.metroT), tx(S4.metroS)); await fx.fade(0, 1.2); await W(2.4); fx.hideCard(); await sayX(S4.metroIn, 'p4_vo_metro', 4); g.locked = false; g.input.setEnabled(true); g.input.lock(); setObj(S4.o_m1); msg(S4.mHint, 5); });
+  function cleanupForFinale() {
+    P.active = false; P.busy = true; P.metro = false;
+    audio.alarmH && audio.alarmH.stop(0.1); audio.alarmH = null;
+    hud.hidden = true; nt.hidden = true; news.hidden = true;
+    q('.red').classList.remove('on'); q('.sir').classList.remove('on'); q('.rec').classList.remove('on'); q('.det').classList.remove('on');
+    if (L.parent) L.parent.remove(L);
+    disposeTree(L); L.clear(); cols.length = 0; lights.length = 0;
+    for (const k of Object.keys(areas)) delete areas[k];
+    guards = null; ceo = null; door = null; extra = null;
+    world.cols = [];
+    g.interact.clear();
+  }
   g.hooks.push(tick);
   g.resetters.push(() => { P.active = false; P.busy = false; P.chase = false; P.visiting = false; hud.hidden = true; nt.hidden = true; news.hidden = true; q('.red').classList.remove('on'); q('.sir').classList.remove('on'); q('.rec').classList.remove('on'); q('.det').classList.remove('on'); audio.alarmH && audio.alarmH.stop(0.1); audio.alarmH = null; player.speedMul = 1;
     labMeshes.length = 0; MT.grp = null; P.metro = false; P.eavesDone = false; if (L.parent) { L.parent.remove(L); } for (const k of Object.keys(areas)) delete areas[k]; disposeTree(L); L.clear(); cols.length = 0; lights.length = 0; guards = null; ceo = null; door = null; extra = null; for (const k of Object.keys(M)) delete M[k]; mansionURL = null; g.interact.clear(); });
-  g.p4 = { P };
+  g.p4 = { P, cleanupForFinale };
 }
