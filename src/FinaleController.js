@@ -6,53 +6,34 @@ const V = THREE.Vector3, $ = (s) => document.querySelector(s);
 export function registerFinale(g) {
   const { fsm, fx, ui, audio, world, player } = g, W = (s) => fsm.wait(s), ar = (s) => ({ ar: s, en: s, fr: s });
   const lam = (c, e) => new THREE.MeshLambertMaterial({ color: c, side: THREE.DoubleSide, emissive: e || 0 }), IV = new THREE.MeshBasicMaterial({ visible: false });
-  const X0 = 2000;
-  let FG = null, cols = [], tk = [], busy = false;
+  let FG = null, cols = [], tk = [], busy = false, eng = null, heli = null, sir = null, song = null;
+  const gain = (h, v) => h && h.gain && (h.gain.gain.value = v);
+  // optional model slots (put your GLBs in assets/models/): elevator.glb, hatch.glb, boss.glb (lab), house_interior.glb; news video: assets/video/news.mp4
+  async function slot(file, size, byHeight = false) { try { const r = await cloneGLB('models/' + file); return r ? { o: normalise(r.scene, size, byHeight), anims: r.anims || [], scene: r.scene } : null; } catch (e) { return null; } }
+  function safe(name, fn) { fsm.add(name, async (a) => { try { await fn(a); } catch (e) { console.error('Finale ' + name, e); fx.set(0); wh.style.opacity = 0; busy = false; g.locked = false; g.input.setEnabled(true); } }); }
   const css = document.createElement('style'); css.textContent = '#fh{position:fixed;inset:0;z-index:7;pointer-events:none;color:#fff;font-family:sans-serif}#fh .o{position:absolute;left:50%;top:14%;transform:translateX(-50%);background:#0009;padding:6px 14px;border-radius:6px;font-size:14px;direction:rtl}#fw{position:fixed;inset:0;background:#fff;opacity:0;z-index:8;pointer-events:none}#fcr{position:fixed;inset:0;z-index:20;background:#000;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;font-family:sans-serif;text-align:center;padding:16px}#fcr h1{font-size:28px;margin:0}#fcr p{margin:0;font-size:16px;direction:rtl}#fcr button{margin-top:14px;padding:10px 22px;font-size:16px;background:#222;color:#fff;border:1px solid #888;border-radius:8px}#ftv{position:fixed;left:50%;bottom:12%;transform:translateX(-50%);width:78%;max-width:520px;background:#0b1830e8;border:2px solid #6af;border-radius:6px;padding:10px;z-index:7;direction:rtl;text-align:center;color:#fff;font:15px sans-serif}#ftv b{display:block;color:#f66;margin-bottom:4px}';
   document.head.appendChild(css);
   const hud = document.createElement('div'); hud.id = 'fh'; hud.hidden = true; hud.innerHTML = '<div class="o"></div>'; document.body.appendChild(hud);
   const wh = document.createElement('div'); wh.id = 'fw'; document.body.appendChild(wh);
   const obj = (t) => { const e = hud.querySelector('.o'); e.textContent = t || ''; e.style.display = t ? '' : 'none'; };
   const flash = (to, sec) => { const f = +wh.style.opacity || 0; return fsm.anim(sec, (p) => { wh.style.opacity = f + (to - f) * p; }); };
-  async function say(name, text, fb = 3, tv) { const h = name && audio.play(name, { channel: 'voice', vol: 1 }), d = Math.max(fb, h && h.duration ? h.duration : 0); let b = null;
+  async function say(name, text, fb = 3, tv) { const h = name && audio.play(name, { channel: 'voice', vol: 1 }), d = Math.max(fb, h && h.duration ? h.duration : 0); let b = null; g.subs.clear();
     if (tv) { b = document.createElement('div'); b.id = 'ftv'; b.innerHTML = '<b>' + FT.news + '</b>' + text; document.body.appendChild(b); } else g.subs.show(ar(text), d + 0.3);
     await W(d + 0.3); b && b.remove(); h && h.stop && h.stop(0.1); g.subs.clear(); }
   // ---- scene helpers
-  function open(bgc, fog, ambI) { fx.set(1); g.setPlaying(true); g.frozen = false; ui.show(true); const h = $('#p4'); h && (h.hidden = true); const h3 = $('#p3'); h3 && (h3.hidden = true); world.show('p4'); g.interact.clear(); close(); FG = new THREE.Group(); world.scene.add(FG); cols = []; tk = []; world.cols = cols;
+  function open(bgc, fog, ambI) { fx.set(1); wh.style.opacity = 0; g.locked = true; g.setPlaying(true); g.frozen = false; ui.show(true); const h = $('#p4'); h && (h.hidden = true); const h3 = $('#p3'); h3 && (h3.hidden = true); world.show('p4'); g.interact.clear(); close(); FG = new THREE.Group(); world.scene.add(FG); cols = []; tk = []; world.cols = cols;
     const sc = world.scene; sc.background = new THREE.Color(bgc); sc.fog = new THREE.FogExp2(bgc, fog); world.amb.intensity = ambI; world.moon.intensity = 0.6; player.root.visible = false; g.camera.parent !== player.pivot && player.pivot.add(g.camera); player.speedMul = 1; hud.hidden = false; busy = false;
     g.hooks.push(function fh(dt) { if (!FG) { const i = g.hooks.indexOf(fh); i >= 0 && g.hooks.splice(i, 1); return; } for (const f of tk) f(dt); }); }
   function close() { if (FG) { world.scene.remove(FG); disposeTree(FG); FG = null; } cols = []; tk = []; g.interact.clear(); }
   const box = (w, h, d, c, x, y, z, col = false, em) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(c, em)); m.position.set(x, y, z); FG.add(m); if (col) { const k = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), IV); k.position.set(x, y, z); FG.add(k); cols.push(k); } return m; };
   const spawn = (x, z, yaw) => player.spawn(x, 0, z, yaw, 0);
-  const green = (X, Z, r = 150) => { box(r * 2, 0.5, r * 2, 0x123d17, X, -0.25, Z, true); };
+  const green = (X, Z, r = 150) => { box(r * 2, 0.5, r * 2, 0x1f5a25, X, -0.25, Z, true); };
   async function guardAt(x, z, yaw) { const r = await cloneGLB('models/guard.glb'); let o; if (r) o = normalise(r.scene, 1.85, true); else { o = new THREE.Mesh(new THREE.BoxGeometry(0.5, 1.8, 0.4), lam(0x223322)); o.position.y = 0.9; } const w = new THREE.Group(); w.add(o); w.position.set(x, 0, z); w.rotation.y = yaw; FG.add(w); return w; }
   const wait4 = (fn) => fsm.until(fn);
-  async function vehicle(file, x, z, yaw, size = 5) {
-    const r = await cloneGLB('models/' + file);
-    if (!r) return false;
-    const o = normalise(r.scene, size, false);
-    const bounds = new THREE.Box3().setFromObject(o);
-    o.position.y -= bounds.min.y;
-    const w = new THREE.Group();
-    w.add(o);
-    w.position.set(x, 0, z);
-    w.rotation.y = yaw;
-    FG.add(w);
-    return true;
-  }
-  async function houseModel() {
-    const r = await cloneGLB('models/house_interior.glb');
-    if (!r) return false;
-    const o = normalise(r.scene, 8, false);
-    const b = new THREE.Box3().setFromObject(o);
-    o.position.set(X0 - (b.min.x + b.max.x) / 2, -b.min.y, 0 - (b.min.z + b.max.z) / 2);
-    FG.add(o);
-    return true;
-  }
   const use = (pos, label, fn, range = 3) => { let d = false; g.interact.add({ pos: () => pos, range, label: () => label, enabled: () => !d && !busy, onUse: () => { d = true; fn(); } }); };
 
   // ================= TRAIN
-  fsm.add('f_train', async () => { const X = 1300; audio.stopAll && audio.stopAll(); open(0x07090f, 0.02, 1.3); busy = true;
+  safe('f_train', async () => { const X = 1300; audio.stopAll && audio.stopAll(); open(0x07090f, 0.02, 1.3); busy = true;
     // platform strip along -z, train on the right (x+4.5), doors every 6m
     box(14, 0.5, 120, 0x555a60, X, -0.25, -40, true); box(1, 6, 120, 0x333, X - 7, 3, -40, true); box(1, 6, 120, 0x333, X + 7.2, 3, -40, true); box(14, 0.3, 120, 0x222, X, 6, -40);
     for (let i = 0; i < 12; i++) { const L = new THREE.PointLight(0xffe0a0, 7, 22); L.position.set(X, 5.3, 8 - i * 10); FG.add(L); box(1.2, 0.1, 0.3, 0xffffff, X, 5.9, 8 - i * 10, false, 0xffffff); }
@@ -71,25 +52,29 @@ export function registerFinale(g) {
     board = true; busy = true; g.locked = true; g.input.setEnabled(false); obj(null); gs.forEach((q) => { q.visible = true; }); const f0 = player.pos.clone(), f1 = new V(X + 5.5, 0, -40); await fsm.anim(1, (p) => { const v = new V().lerpVectors(f0, f1, p); player.spawn(v.x, 0, v.z, player.yaw, 0); });
     audio.play('door', { channel: 'sfx', vol: 0.9 }); await fsm.anim(1.2, (p) => { dl.position.z = -41 + p; dr.position.z = -39 - p; dl.position.z = -41 + p * 0.9; dr.position.z = -39 - p * 0.9; }); dl.position.z = -41; dr.position.z = -39; gs.forEach((q) => { q.position.set(X + 3.4, 0, -37.5); q.rotation.y = Math.PI / 2; }); player.yaw = Math.PI / 2; await W(1.2);
     await fx.fade(1, 0.8); fsm.go('f_ride'); });
-  fsm.add('f_ride', async () => { const X = 1400; open(0x05060a, 0.03, 0.9); busy = true; g.locked = true; g.input.setEnabled(false);
-    box(3.4, 0.2, 16, 0x2a2a2e, X, -0.1, 0, true); box(3.4, 0.2, 16, 0x555560, X, 3.1, 0); box(0.2, 3.2, 16, 0x6a6a72, X - 1.7, 1.5, 0, true); box(0.2, 3.2, 16, 0x6a6a72, X + 1.7, 1.5, 0, true); box(3.4, 3.2, 0.2, 0x4a4a52, X, 1.5, -8, true); box(3.4, 3.2, 0.2, 0x4a4a52, X, 1.5, 8, true);
+  safe('f_ride', async () => { const X = 1400; open(0x05060a, 0.03, 0.9); busy = true; g.locked = true; g.input.setEnabled(false);
+    box(3.4, 0.2, 16, 0x2a2a2e, X, -0.1, 0, true); box(3.4, 0.2, 5, 0x2a2a2e, X, -0.1, -10.5, true); box(3.4, 0.2, 16, 0x555560, X, 3.1, 0); box(0.2, 3.2, 16, 0x6a6a72, X - 1.7, 1.5, 0, true); box(0.2, 3.2, 16, 0x6a6a72, X + 1.7, 1.5, 0, true); box(3.4, 3.2, 0.2, 0x4a4a52, X, 1.5, 8, true);
+    box(0.9, 3.2, 0.2, 0x4a4a52, X - 1.25, 1.5, -8, true); box(0.9, 3.2, 0.2, 0x4a4a52, X + 1.25, 1.5, -8, true); box(3.4, 0.6, 0.2, 0x4a4a52, X, 3, -8);
+    const dl = box(0.8, 2.6, 0.12, 0x8a8e96, X - 0.4, 1.3, -8), dr = box(0.8, 2.6, 0.12, 0x8a8e96, X + 0.4, 1.3, -8), dcol = new THREE.Mesh(new THREE.BoxGeometry(1.6, 3, 0.3), IV); dcol.position.set(X, 1.5, -8); FG.add(dcol); cols.push(dcol);
     for (let i = 0; i < 4; i++) { box(0.8, 0.9, 1.4, 0x7a2222, X - 1.2, 0.5, -5 + i * 3.2); box(0.8, 0.9, 1.4, 0x7a2222, X + 1.2, 0.5, -5 + i * 3.2); }
-    const L = new THREE.PointLight(0xfff0c0, 6, 16); L.position.set(X, 2.8, 0); FG.add(L); const wins = []; for (let i = 0; i < 6; i++) { const w = box(0.05, 0.7, 1.2, 0x223344, X + 1.58, 1.9, -6 + i * 2.4, false, 0x223344); wins.push(w); }
-    player.spawn(X + 1, 0, 3, Math.PI / 2 + 0.3, 0); player.eyeDrop = 0.45; await fx.fade(0, 1.2); audio.play('engine', { channel: 'sfx', vol: 0.35, loop: true });
-    let t = 0; tk.push((dt) => { t += dt; wins.forEach((w, i) => { w.material.emissive.setHex(Math.sin(t * 6 + i * 2) > 0.2 ? 0x778899 : 0x112233); }); L.intensity = 5 + Math.sin(t * 13) * 1.2; player.shake && Math.random() < 0.05 && player.shake(0.1); });
-    await W(9); audio.stopAll && audio.stopAll(); audio.play('door', { channel: 'sfx', vol: 0.9 }); await W(1.2); obj(FT.o_exit); player.eyeDrop = 0; g.locked = false; g.input.setEnabled(true); g.input.lock(); world.bounds = { min: new V(X - 1.5, -5, -7.5), max: new V(X + 1.5, 20, 7.5) };
-    await wait4(() => player.pos.z < -6.2); obj(null); busy = true; await fx.fade(1, 0.8); fsm.go('f_lift'); });
-  fsm.add('f_lift', async () => { const X = 1500; open(0x0a0a0c, 0.05, 1.2); box(30, 0.5, 30, 0x44484e, X, -0.25, 0, true); box(30, 0.3, 30, 0x222, X, 4, 0); const D = 6; box(5, 4, 0.2, 0x3a3e44, X, 2, -D, true); box(5, 4, 0.2, 0x3a3e44, X, 2, D - 4, true);
+    const L = new THREE.PointLight(0xfff0c0, 6, 16); L.position.set(X, 2.8, 0); FG.add(L); const wins = []; for (let i = 0; i < 6; i++) wins.push(box(0.05, 0.7, 1.2, 0x223344, X + 1.58, 1.9, -6 + i * 2.4, false, 0x223344));
+    player.spawn(X + 1, 0, 3, Math.PI / 2 + 0.3, 0); player.eyeDrop = 0.45; world.bounds = { min: new V(X - 1.5, -5, -12.5), max: new V(X + 1.5, 20, 7.5) }; await fx.fade(0, 1.2); eng = audio.play('engine', { channel: 'sfx', vol: 0.4, loop: true });
+    let t = 0, moving = true; tk.push((dt) => { t += dt; wins.forEach((w, i) => { w.material.emissive.setHex(moving && Math.sin(t * 6 + i * 2) > 0.2 ? 0x778899 : 0x112233); }); L.intensity = 5 + (moving ? Math.sin(t * 13) * 1.2 : 0); moving && player.shake && Math.random() < 0.05 && player.shake(0.1); });
+    await W(9); moving = false; await W(1); g.locked = false; g.input.setEnabled(true); g.input.lock(); player.eyeDrop = 0; obj(FT.o_exit); let go = false; use(new V(X, 1.2, -7), FT.door, () => { go = true; }, 3.2); busy = false; await wait4(() => go); busy = true; obj(null); audio.play('door', { channel: 'sfx', vol: 0.9 });
+    await fsm.anim(1.4, (p) => { dl.position.x = X - 0.4 - 0.8 * p; dr.position.x = X + 0.4 + 0.8 * p; }); const i = cols.indexOf(dcol); i >= 0 && cols.splice(i, 1); busy = false; g.locked = false; g.input.setEnabled(true);
+    await wait4(() => player.pos.z < -9.6); busy = true; g.locked = true; await fx.fade(1, 0.8); eng && eng.stop(1.2); eng = null; fsm.go('f_lift'); });
+  safe('f_lift', async () => { const X = 1500; open(0x0a0a0c, 0.05, 1.2); box(30, 0.5, 30, 0x44484e, X, -0.25, 0, true); box(30, 0.3, 30, 0x222, X, 4, 0); const D = 6; box(5, 4, 0.2, 0x3a3e44, X, 2, -D, true); box(5, 4, 0.2, 0x3a3e44, X, 2, D - 4, true);
     // elevator cabin (open toward +z, doors slide shut)
     box(3, 0.2, 3, 0x777777, X, -0.05, 0); box(3, 0.2, 3, 0x666666, X, 3, 0); box(0.2, 3, 3, 0x888888, X - 1.5, 1.5, 0, true); box(0.2, 3, 3, 0x888888, X + 1.5, 1.5, 0, true); box(3, 3, 0.2, 0x888888, X, 1.5, -1.5, true);
     const dl = box(1.5, 2.8, 0.1, 0x999aa2, X - 2.25, 1.5, 1.5), dr = box(1.5, 2.8, 0.1, 0x999aa2, X + 2.25, 1.5, 1.5);
+    const ev = await slot('elevator.glb', 3.2, true); if (ev) { [dl, dr].forEach((m) => { m.visible = false; }); ev.o.position.set(X, 0, 0); FG.add(ev.o); if (ev.anims[0]) { ev.mx = new THREE.AnimationMixer(ev.scene); const a = ev.mx.clipAction(ev.anims[0]); a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; ev.act = a; tk.push((dt) => ev.mx.update(dt)); } }
     const L = new THREE.PointLight(0xffeecc, 8, 14); L.position.set(X, 2.6, 0); FG.add(L); const L2 = new THREE.PointLight(0xaabbff, 4, 16); L2.position.set(X, 3, 6); FG.add(L2);
-    player.spawn(X, 0, 9, 0, 0); world.bounds = { min: new V(X - 14, -5, -14), max: new V(X + 14, 20, 14) }; g.locked = false; g.input.setEnabled(true); g.input.lock(); await fx.fade(0, 1); obj(FT.o_lift);     await wait4(() => player.pos.z < 0.2 && Math.abs(player.pos.x - X) < 1.1); busy = true; g.locked = true; g.input.setEnabled(false); obj(null); const p0 = player.pos.clone(); await fsm.anim(0.8, (p) => { player.spawn(p0.x + (X - p0.x) * p, 0, p0.z + (-0.3 - p0.z) * p, Math.PI * p, 0); }); audio.play('door', { channel: 'sfx', vol: 0.9 }); await fsm.anim(1.2, (p) => { dl.position.x = X - 2.25 + 1.5 * p; dr.position.x = X + 2.25 - 1.5 * p; });
-    let t = 0; await fsm.anim(5, (p) => { t += 0.016; player.shake && Math.random() < 0.08 && player.shake(0.08); L.intensity = 8 - 5 * p; }); await fx.fade(1, 1.2); await W(2); fsm.go('f_green'); });
-  fsm.add('f_green', async () => { const X = 1600; open(0x010402, 0.012, 0.55); world.moon.intensity = 0.5; world.moon.position.set(X - 20, 50, 20); green(X, 0, 200);
+    player.spawn(X, 0, 9, 0, 0); world.bounds = { min: new V(X - 14, -5, -14), max: new V(X + 14, 20, 14) }; g.locked = false; g.input.setEnabled(true); g.input.lock(); await fx.fade(0, 1); obj(FT.o_lift);     await wait4(() => player.pos.z < 0.2 && Math.abs(player.pos.x - X) < 1.1); busy = true; g.locked = true; g.input.setEnabled(false); obj(null); const p0 = player.pos.clone(); await fsm.anim(0.8, (p) => { player.spawn(p0.x + (X - p0.x) * p, 0, p0.z + (-0.3 - p0.z) * p, Math.PI * p, 0); }); audio.play('door', { channel: 'sfx', vol: 0.9 }); ev && ev.act && ev.act.play(); await fsm.anim(1.2, (p) => { dl.position.x = X - 2.25 + 1.5 * p; dr.position.x = X + 2.25 - 1.5 * p; });
+    let t = 0; await fsm.anim(5, (p) => { t += 0.016; player.shake && Math.random() < 0.08 && player.shake(0.08); L.intensity = 8 - 5 * p; }); await fx.fade(1, 1.2); await W(1.5); busy = false; fsm.go('f_green'); });
+  safe('f_green', async () => { const X = 1600; open(0x02070b, 0.006, 1.5); world.moon.intensity = 1.3; world.moon.position.set(X - 20, 50, 20); green(X, 0, 200);
     // iron hatch, only thing on the ground
-    box(1.6, 0.12, 1.6, 0x2a2c30, X, 0.06, -14, false); box(0.5, 0.05, 0.08, 0x777b82, X, 0.15, -14.6); box(1.8, 0.14, 0.12, 0x3a3d42, X, 0.06, -13.2); const hl = new THREE.PointLight(0x88aa88, 1.5, 12); hl.position.set(X, 2, -12); FG.add(hl);
-    player.spawn(X, 0, 4, 0, 0); world.bounds = { min: new V(X - 190, -10, -190), max: new V(X + 190, 50, 190) }; await fx.fade(0, 2); g.locked = false; g.input.setEnabled(true); g.input.lock(); obj(FT.o_hatch); let go = false;
+    const hs = await slot('hatch.glb', 1.8, false); if (hs) { hs.o.position.set(X, 0, -14); FG.add(hs.o); } else { box(1.6, 0.12, 1.6, 0x2a2c30, X, 0.06, -14, false); box(0.5, 0.05, 0.08, 0x777b82, X, 0.15, -14.6); box(1.8, 0.14, 0.12, 0x3a3d42, X, 0.06, -13.2); } const hl = new THREE.PointLight(0x88aa88, 1.5, 12); hl.position.set(X, 2, -12); FG.add(hl);
+    player.spawn(X, 0, 4, 0, 0); world.bounds = { min: new V(X - 190, -10, -190), max: new V(X + 190, 50, 190) }; g.locked = false; g.input.setEnabled(true); g.input.lock(); busy = false; await fx.fade(0, 2); obj(FT.o_hatch); let go = false;
     use(new V(X, 0.5, -14), FT.hatch, () => { go = true; }, 3.2); await wait4(() => go); busy = true; g.locked = true; g.input.setEnabled(false); obj(null); audio.play('door', { channel: 'sfx', vol: 1 }); await fsm.anim(1.3, (p) => { player.eyeDrop = 0.9 * p; });
     await fx.fade(1, 1); close(); hud.hidden = true; player.eyeDrop = 0; fsm.go('p4_lab'); });
 
@@ -100,51 +85,37 @@ export function registerFinale(g) {
     s.remove(); await flash(1, 0.5); fx.set(1); };
 
   // ================= RAID: spotlight continuity
-  fsm.add('f_raid', async () => { const X = 1800; audio.stopAll && audio.stopAll(); open(0x010402, 0.012, 0.5); green(X, 0, 200); const hx = X, hz = 0; busy = true;
+  safe('f_raid', async () => { const X = 1800; audio.stopAll && audio.stopAll(); open(0x010402, 0.012, 0.5); green(X, 0, 200); const hx = X, hz = 0; busy = true;
     box(2.2, 0.15, 2.2, 0x15171a, hx, 0.05, hz, false); const pit = box(1.6, 0.2, 1.6, 0x000000, hx, 0.08, hz);
     const car = (x, z, yaw) => { const c = new THREE.Group(); const b = (w, h, d, col, X0, Y0, Z0, e) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(col, e)); m.position.set(X0, Y0, Z0); c.add(m); }; b(2, 0.7, 4.4, 0xe8e8ee, 0, 0.7, 0); b(1.7, 0.6, 2.2, 0x222a33, 0, 1.3, -0.2); b(2, 0.1, 0.5, 0x000000, 0, 0.3, 1.8); const r = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.15, 0.3), lam(0xff2222, 0xff0000)), bl = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.15, 0.3), lam(0x2244ff, 0x2244ff)); r.position.set(-0.4, 1.7, -0.2); bl.position.set(0.4, 1.7, -0.2); c.add(r, bl); c.position.set(x, 0, z); c.rotation.y = yaw; FG.add(c); const pl = new THREE.PointLight(0xff2222, 18, 26); pl.position.set(x, 2.5, z); FG.add(pl); let t = Math.random() * 3; tk.push((dt) => { t += dt; const on = Math.sin(t * 9) > 0; pl.color.setHex(on ? 0xff2222 : 0x2244ff); r.material.emissive.setHex(on ? 0xff0000 : 0x000000); bl.material.emissive.setHex(on ? 0x000000 : 0x2244ff); }); };
-    if (!(await vehicle('swat_van.glb', hx - 14, hz - 7, 1.2))) car(hx - 14, hz - 7, 1.2);
-    if (!(await vehicle('ambulance.glb', hx + 13, hz - 9, -1.1))) car(hx + 13, hz - 9, -1.1);
-    car(hx - 12, hz + 11, 2.1); car(hx + 15, hz + 8, -2.2);
+    car(hx - 14, hz - 7, 1.2); car(hx + 13, hz - 9, -1.1); car(hx - 12, hz + 11, 2.1); car(hx + 15, hz + 8, -2.2);
     const pos = [[-9, -3], [-8, 4], [8, -3], [9, 4], [0, -10], [-5, 9], [6, 9]]; for (const [dx, dz] of pos) { await guardAt(hx + dx, hz + dz, Math.atan2(-dx, -dz)); }
     // helicopter
-    const hel = new THREE.Group(); let rot = null, rot2 = null;
-    const hr = await cloneGLB('models/hind_attack_helicopter.glb');
-    if (hr) {
-      const ho = normalise(hr.scene, 11, false);
-      const hbnd = new THREE.Box3().setFromObject(ho);
-      ho.position.y -= hbnd.min.y + 1.2;
-      hel.add(ho);
-    } else {
-      const hb = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(c)); m.position.set(x, y, z); hel.add(m); return m; };
-      hb(2.2, 2, 5.5, 0x1a1e24, 0, 0, 0); hb(0.4, 0.4, 5, 0x1a1e24, 0, 0.4, 5); hb(0.1, 1.2, 0.8, 0x1a1e24, 0, 1, 7.4);
-      rot = hb(11, 0.06, 0.3, 0x0a0a0a, 0, 1.3, 0); rot2 = hb(0.3, 0.06, 11, 0x0a0a0a, 0, 1.3, 0);
-    }
-    hel.position.set(hx - 30, 28, hz - 40); FG.add(hel);
+    const hel = new THREE.Group(); const hb = (w, h, d, c, x, y, z) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), lam(c)); m.position.set(x, y, z); hel.add(m); return m; }; hb(2.2, 2, 5.5, 0x1a1e24, 0, 0, 0); hb(0.4, 0.4, 5, 0x1a1e24, 0, 0.4, 5); hb(0.1, 1.2, 0.8, 0x1a1e24, 0, 1, 7.4); const rot = hb(11, 0.06, 0.3, 0x0a0a0a, 0, 1.3, 0), rot2 = hb(0.3, 0.06, 11, 0x0a0a0a, 0, 1.3, 0); hel.position.set(hx - 30, 28, hz - 40); FG.add(hel);
     const sp = new THREE.SpotLight(0xffffff, 900, 120, 0.24, 0.35, 1); sp.position.set(0, -0.8, -1); const tg = new THREE.Object3D(); FG.add(tg); sp.target = tg; hel.add(sp);
     const cone = new THREE.Mesh(new THREE.ConeGeometry(7, 60, 24, 1, true), new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.1, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide })); FG.add(cone);
     const tgt = new V(hx - 30, 0, hz + 30); const aim = () => { tg.position.copy(tgt); const a = hel.position.clone().add(new V(0, -0.8, -1)), d = tgt.clone().sub(a), L = d.length(); cone.position.copy(a).addScaledVector(d, 0.5); cone.scale.set(1, L / 60, 1); cone.quaternion.setFromUnitVectors(new V(0, -1, 0), d.normalize()); };
-    let t = 0; tk.push((dt) => { t += dt; if (rot && rot2) { rot.rotation.y += dt * 30; rot2.rotation.y += dt * 30; } aim(); }); aim();
+    let t = 0; tk.push((dt) => { t += dt; rot.rotation.y += dt * 30; rot2.rotation.y += dt * 30; aim(); }); aim();
     // player emerges at the hatch, looking out
     player.spawn(hx, 0, hz, Math.PI, 0); player.eyeDrop = 0.9; world.bounds = { min: new V(X - 60, -10, -60), max: new V(X + 60, 50, 60) }; g.locked = true; g.input.setEnabled(false); wh.style.opacity = 1; fx.set(0);
-    audio.play('p4_heli', { channel: 'sfx', vol: 0.9, loop: true }); audio.play('p4_siren', { channel: 'sfx', vol: 0.6, loop: true }); await W(0.3); const e0 = 0.9; flash(0, 2.5); await fsm.anim(2.5, (p) => { player.eyeDrop = e0 * (1 - p); });
+    heli = audio.play('p4_heli', { channel: 'sfx', vol: 0.9, loop: true }); sir = audio.play('p4_siren', { channel: 'sfx', vol: 0.6, loop: true }); await W(0.3); const e0 = 0.9; flash(0, 2.5); await fsm.anim(2.5, (p) => { player.eyeDrop = e0 * (1 - p); });
     // helicopter beam sweeps over the ground toward the hatch, continuing the white exit light
     const h0 = hel.position.clone(), h1 = new V(hx - 6, 20, hz + 12), t0 = tgt.clone(); await fsm.anim(6, (p) => { const q = p * p * (3 - 2 * p); hel.position.lerpVectors(h0, h1, q); tgt.lerpVectors(t0, new V(hx, 0, hz), q); hel.lookAt(tgt.x, 20, tgt.z); });
-    await W(1.5); await flash(1, 0.8); await fx.fade(1, 0.01); await flash(0, 0.01); audio.stopAll && audio.stopAll(); close(); hud.hidden = true; fsm.go('f_house'); });
+    await W(1.5); await flash(1, 0.8); await fx.fade(1, 0.01); await flash(0, 0.01); heli && heli.stop(0.5); heli = null; close(); hud.hidden = true; fsm.go('f_house'); });
 
-  // ================= +10 HOURS: house TV
-  fsm.add('f_house', async () => { const X = 2000; open(0x050507, 0.04, 0.5); hud.hidden = true; fx.set(1); fx.showCard(FT.title, ''); await W(3.5); fx.hideCard();
-    const hasHouse = await houseModel();
-    let tv = null;
-    if (!hasHouse) {
-      box(7, 0.2, 6, 0x5a4a3a, X, -0.1, 0, true); box(7, 0.2, 6, 0x777, X, 3, 0); box(7, 3, 0.2, 0x8a8478, X, 1.5, -3, true); box(7, 3, 0.2, 0x8a8478, X, 1.5, 3, true); box(0.2, 3, 6, 0x8a8478, X - 3.5, 1.5, 0, true); box(0.2, 3, 6, 0x8a8478, X + 3.5, 1.5, 0, true);
-      box(2.4, 0.7, 1, 0x3a4a6a, X, 0.35, 1.8); box(2.4, 0.6, 0.25, 0x3a4a6a, X, 0.9, 2.2); box(1.6, 0.5, 0.8, 0x2b2118, X, 0.25, -2.4); tv = box(1.2, 0.7, 0.1, 0x66aaff, X, 0.95, -2.5, false, 0x3366aa);
-    }
-    const tl = new THREE.PointLight(0x6699ff, 6, 8); tl.position.set(X, 1.1, -1.8); FG.add(tl);
-    const lm = new THREE.PointLight(0xffd9a0, 5, 9); lm.position.set(X + 2.5, 2.5, 1); FG.add(lm); let t = 0; tk.push((dt) => { t += dt; tl.intensity = 5 + Math.sin(t * 7) * 1.5; });
-    player.spawn(X, 0, 1.6, 0, 0); player.eyeDrop = 0.5; g.locked = true; g.input.setEnabled(false); world.bounds = { min: new V(X - 3.2, -5, -2.8), max: new V(X + 3.2, 10, 2.8) }; await fx.fade(0, 1.5);
-    await say('vf50', FT.v50, 6, true); const song = audio.play('p4_happy_song', { channel: 'ambient', vol: 0.02, loop: true }); let sv = 0.02; tk.push((dt) => { sv = Math.min(0.85, sv + dt * 0.03); song && song.gain && (song.gain.gain.value = sv); });
-    await W(4); await say('vf51', FT.v51, 3); audio.play('p4_warm_laugh', { channel: 'sfx', vol: 0.9 }); await W(3); await fx.fade(1, 2.5); await say('vf52', FT.v52, 3); await say('vf53', FT.v53, 3); song && song.stop && song.stop(2); await W(1.5); close(); localStorage.removeItem('c333'); credits(); });
+  // ================= +10 HOURS: house TV (house_interior.glb slot, news video overlay, song ramp, siren stays)
+  async function houseModel(X) { const h = await slot('house_interior.glb', 8, false); if (!h) return null; const b = new THREE.Box3().setFromObject(h.o); h.o.position.set(X - (b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); FG.add(h.o); h.o.updateMatrixWorld(true); let tvp = null; h.o.traverse((o) => { if (!tvp && /tv|television|screen/i.test(o.name)) tvp = new THREE.Box3().setFromObject(o).getCenter(new V()); }); return { tv: tvp }; }
+  function newsVideo() { return new Promise((res) => { const v = document.createElement('video'); v.src = 'video/news.mp4'; v.setAttribute('playsinline', ''); v.playsInline = true; v.style.cssText = 'position:fixed;left:50%;top:50%;transform:translate(-50%,-50%);width:min(78%,640px);z-index:7;border:3px solid #6af;border-radius:6px;background:#000'; let d = false; const fin = (ok) => { if (d) return; d = true; v.remove(); res(ok); }; v.onended = () => fin(true); v.onerror = () => fin(false); document.body.appendChild(v); v.play().catch(() => fin(false)); }); }
+  safe('f_house', async () => { const X = 2000; audio.stopAll && audio.stopAll(); open(0x050507, 0.04, 0.5); hud.hidden = true; fx.set(1); fx.showCard(FT.title, ''); sir = audio.play('p4_siren', { channel: 'sfx', vol: 0.25, loop: true }); await W(3.5); fx.hideCard();
+    const hm = await houseModel(X); let tx = X, tz = -2.5;
+    if (!hm) { box(7, 0.2, 6, 0x5a4a3a, X, -0.1, 0, true); box(7, 0.2, 6, 0x777777, X, 3, 0); box(7, 3, 0.2, 0x8a8478, X, 1.5, -3, true); box(7, 3, 0.2, 0x8a8478, X, 1.5, 3, true); box(0.2, 3, 6, 0x8a8478, X - 3.5, 1.5, 0, true); box(0.2, 3, 6, 0x8a8478, X + 3.5, 1.5, 0, true); box(2.4, 0.7, 1, 0x3a4a6a, X, 0.35, 1.8); box(2.4, 0.6, 0.25, 0x3a4a6a, X, 0.9, 2.2); box(1.6, 0.5, 0.8, 0x2b2118, X, 0.25, -2.4); box(1.2, 0.7, 0.1, 0x66aaff, X, 0.95, -2.5, false, 0x3366aa); }
+    else if (hm.tv) { tx = hm.tv.x; tz = hm.tv.z; }
+    const tl = new THREE.PointLight(0x6699ff, 6, 8); tl.position.set(tx, 1.1, tz + 0.7); FG.add(tl); const lm = new THREE.PointLight(0xffd9a0, 5, 10); lm.position.set(tx + 2, 2.5, tz + 3); FG.add(lm); let t = 0; tk.push((dt) => { t += dt; tl.intensity = 5 + Math.sin(t * 7) * 1.5; });
+    // player seated 2.6 m in front of the TV (TV assumed to face +z; change the +2.6 / yaw if your model differs)
+    player.spawn(tx, 0, tz + 2.6, 0, 0); player.eyeDrop = 0.5; g.locked = true; g.input.setEnabled(false); world.bounds = { min: new V(tx - 9, -5, tz - 9), max: new V(tx + 9, 10, tz + 9) }; await fx.fade(0, 1.5);
+    gain(sir, 0); const ok = await newsVideo(); if (!ok) await say('vf50', FT.v50, 6, true); gain(sir, 0.25);
+    await W(1.5); await say('vf51', FT.v51, 3); song = audio.play('p4_happy_song', { channel: 'ambient', vol: 0.02, loop: true }); let sv = 0.02; tk.push((dt) => { sv = Math.min(0.9, sv + dt * 0.035); gain(song, sv); });
+    audio.play('p4_warm_laugh', { channel: 'sfx', vol: 0.9 }); await W(4); await fx.fade(1, 2.5); await say('vf52', FT.v52, 3); await say('vf53', FT.v53, 3); await W(1); localStorage.removeItem('c333'); credits(); });
 
-  function credits() { audio.stopAll && audio.stopAll(); hud.hidden = true; const d = document.createElement('div'); d.id = 'fcr'; d.innerHTML = `<h1>${FT.thanks}</h1><p>${FT.thanksAr}</p><p style="margin-top:22px;font-size:20px">${FT.dev}</p><p style="font-size:13px;opacity:.8;direction:ltr">${FT.roles}</p><button>${FT.menu}</button>`; document.body.appendChild(d); d.querySelector('button').onclick = () => { d.remove(); fx.set(0); g.toMenu(); }; }
+  function credits() { hud.hidden = true; fx.set(1); const d = document.createElement('div'); d.id = 'fcr'; d.innerHTML = `<h1>${FT.thanks}</h1><p>${FT.thanksAr}</p><p style="margin-top:22px;font-size:20px">${FT.dev}</p><p style="font-size:13px;opacity:.8;direction:ltr">${FT.roles}</p><button>${FT.menu}</button>`; document.body.appendChild(d); d.querySelector('button').onclick = () => { song && song.stop && song.stop(0.8); sir && sir.stop && sir.stop(0.8); song = sir = null; d.remove(); close(); fx.set(0); g.toMenu(); }; }
 }
