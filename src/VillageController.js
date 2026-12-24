@@ -63,11 +63,11 @@ export function registerVillage(g) {
     const gr = new THREE.Mesh(new THREE.PlaneGeometry(130, 130), lam(0x1d2a1a)); gr.rotation.x = -Math.PI / 2; gr.position.set(CX, 0, 0); VL.add(gr); const gc = new THREE.Mesh(new THREE.BoxGeometry(130, 1, 130), IV); gc.position.set(CX, -0.5, 0); VL.add(gc); gc.updateMatrixWorld(true); cols.push(gc);
     for (const [x, z, w, d] of [[0, -42, 86, 1], [-43, 0, 1, 86], [43, 0, 1, 86], [-24, 42, 38, 1], [24, 42, 38, 1]]) box(CX + x, 2, z, w, 4, d, smat);
     const gt = await cloneGLB('models/vgate.glb'); gateM = new THREE.Group(); if (gt) { gateM.add(normalise(gt.scene, 3.6)); gateM.userData.leaves = splitGate(gateM); } gateM.position.set(CX, 0, 42); VL.add(gateM); gateCol = box(CX, 2, 42, 6, 4, 0.5, IV, false);
-    const hs = [await house('models/psx_house.glb', 0.0128, 5.4, 12.5), await house('models/psx_house.glb', 0.011, 0.35, 12.5), await house('models/psx_house.glb', 0.011, 1.6, 12.5), await house('models/ruin_house.glb', 0.7, 2.85, 13.5), await house('models/psx_house.glb', 0.011, 4.1, 12.5)];
+    const hs = [await house('models/psx_house.glb', 0.011, 5.4, 15), await house('models/psx_house.glb', 0.011, 0.35, 15), await house('models/psx_house.glb', 0.011, 1.6, 15), await house('models/school.glb', 0.7, 2.85, 16), await house('models/psx_house.glb', 0.011, 4.1, 15)];
     // campfire
     fire = new THREE.PointLight(0xff8a3a, 2.5, 16, 1.6); fire.position.set(CX, 1.2, CZ); VL.add(fire); const lg = new THREE.Mesh(new THREE.CylinderGeometry(0.5, 0.6, 0.3, 8), lam(0x2a1a10)); lg.position.set(CX, 0.15, CZ); VL.add(lg); const fl = new THREE.Mesh(new THREE.ConeGeometry(0.3, 0.8, 6), new THREE.MeshBasicMaterial({ color: 0xff7a22 })); fl.position.set(CX, 0.7, CZ); VL.add(fl); tick.push((dt, t) => { fire.intensity = 2.2 + Math.sin(t * 17) * 0.4 + Math.sin(t * 7.3) * 0.3; fl.scale.y = 1 + Math.sin(t * 13) * 0.2; });
     const lt = (x, y, z, c, i, d) => { const l = new THREE.PointLight(c, i, d, 1.6); l.position.set(x, y, z); VL.add(l); return l; }; 
-    G1 = await mkGuard(); G2 = await mkGuard(); G3 = [await mkGuard(), await mkGuard()]; G1.position.set(CX - 1.2, 0, CZ + 1); G2.position.set(CX + 1.2, 0, CZ + 1); G1.rotation.y = Math.PI / 2; G2.rotation.y = -Math.PI / 2; G3[0].position.set(CX - 3.5, 0, 38); G3[1].position.set(CX + 3.5, 0, 38); G3.forEach((o) => { o.rotation.y = Math.PI; });
+    G1 = await mkGuard(); G2 = await mkGuard(); G3 = [await mkGuard()]; G1.position.set(CX - 1.2, 0, CZ + 1); G2.position.set(CX + 1.2, 0, CZ + 1); G1.rotation.y = Math.PI / 2; G2.rotation.y = -Math.PI / 2; G3[0].position.set(CX, 0, 38); G3[0].rotation.y = Math.PI;
     // car
     const car = await cloneGLB('models/vcar.glb'); S.car = new THREE.Group(); if (car) { oneHalf(car.scene, 'x'); S.car.add(normalise(car.scene, 1.6)); } S.car.position.set(CX - 5, 0, 33); S.car.rotation.y = 0.6; VL.add(S.car); const hl = lt(CX - 4, 1, 31, 0xfff2cc, 2, 14); S.hl = hl;
     // ---- house content
@@ -85,13 +85,13 @@ export function registerVillage(g) {
   const los = (a, b) => { const d = b.clone().sub(a), L = d.length(); return !world.hit(a, d.normalize(), L); };
   // ---- guard AI
   const WP = []; for (let i = 0; i < 8; i++) WP.push(new V(CX + Math.cos(i * Math.PI / 4) * 7.5, 0, CZ + Math.sin(i * Math.PI / 4) * 7.5));
-  let wpi = 0, talked = false; const speedG = 1.25;
+  let wpi = 0, talked = false; const speedG = 0.85;
   function updGuards(dt, t) { const p = player.pos, eye = new V(p.x, p.y + 1.5, p.z);
     if (!S.g1dead && S.patrol) { const to = WP[wpi].clone().sub(G1.position).setY(0), d = to.length(); if (d < 0.5) wpi = (wpi + 1) % WP.length; else { to.normalize(); G1.position.addScaledVector(to, speedG * dt); G1.rotation.y = Math.atan2(to.x, to.z); } }
-    if (S.g2go) { const to = S.g2go.clone().sub(G2.position).setY(0), d = to.length(); if (d < 0.6) { G2.visible = false; S.g2go = null; } else { to.normalize(); G2.position.addScaledVector(to, 1.3 * dt); G2.rotation.y = Math.atan2(to.x, to.z); } }
-    for (const o of [G1, ...(S.g2go || G2.visible ? [] : []), ...G3]) { if (!o.visible || (o === G1 && S.g1dead)) continue; const dv = p.clone().sub(o.position).setY(0), d = dv.length(), fwd = new V(Math.sin(o.rotation.y), 0, Math.cos(o.rotation.y)); const rng = S.disguise ? 3.2 : 11, ok = d < rng && fwd.dot(dv.normalize()) > 0.55 && S.active && !S.busy && los(o.position.clone().setY(1.6), eye);
+    if (S.g2go) { const to = S.g2go.clone().sub(G2.position).setY(0), d = to.length(); if (d < 0.6) { G2.visible = false; S.g2go = null; } else { to.normalize(); G2.position.addScaledVector(to, 0.95 * dt); G2.rotation.y = Math.atan2(to.x, to.z); } }
+    for (const o of [G1, ...(S.g2go || G2.visible ? [] : []), ...G3]) { if (!o.visible || (o === G1 && S.g1dead)) continue; const dv = p.clone().sub(o.position).setY(0), d = dv.length(), fwd = new V(Math.sin(o.rotation.y), 0, Math.cos(o.rotation.y)); const rng = S.disguise ? 3.2 : 7.0, ok = d < rng && fwd.dot(dv.normalize()) > 0.45 && S.active && !S.busy && los(o.position.clone().setY(1.6), eye);
       if (ok) S.seen += dt * (d < 4 ? 2 : 1); else S.seen = Math.max(0, S.seen - dt * 0.6); }
-    if (S.seen > 1.2 && !S.busy) { S.seen = 0; caught(); } }
+    if (S.seen > 2.2 && !S.busy) { S.seen = 0; caught(); } }
   async function caught() { if (S.busy) return; S.busy = true; g.locked = true; msg(VT.caught, 2); audio.play('scream', { channel: 'sfx', vol: 0.5 }); await fx.fade(1, 0.6); respawn(); await fx.fade(0, 0.6); g.locked = false; S.busy = false; }
   function respawn() { const h = S.hA, p = h && h.dr ? h.in(-1.5) : new V(CX - 11, 0, 9); player.spawn(p.x, 0, p.z, Math.atan2(h ? h.out.x : 0, h ? h.out.z : 1), 0); player.speedMul = 1; player.eyeDrop = 0; }
   async function takedown() { S.busy = true; g.locked = true; g.input.setEnabled(false); S.g1dead = true; player.spawn(player.pos.x, player.pos.y, player.pos.z, Math.atan2(-(G1.position.x - player.pos.x), -(G1.position.z - player.pos.z)), 0); audio.play('v_rope', { channel: 'sfx', vol: 1 }); say('vv37', VT.v37, 4);

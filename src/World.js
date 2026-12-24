@@ -20,7 +20,7 @@ export class World {
     if (g) { this.house.add(g.scene); this.house.scale.setScalar(S.house); }
     else { const f = new THREE.Mesh(new THREE.BoxGeometry(12, 0.1, 12), new THREE.MeshStandardMaterial({ color: 0x333333 })); f.position.set(-3, -0.05, 8); this.house.add(f); this.house.scale.setScalar(1); }
     this.house.traverse((o) => { const m = o.material; if (m && !m.map && !m.transparent && m.color && m.color.r + m.color.g + m.color.b < 0.12) m.color.setRGB(0.1, 0.095, 0.09); });
-    this.scene.add(this.house); this.house.updateMatrixWorld(true); this.houseCols = this.collect(this.house, 0.3);
+    this.scene.add(this.house); this.house.updateMatrixWorld(true); if (g) { const hb = new THREE.Box3().setFromObject(this.house); if (Number.isFinite(hb.min.y)) { this.house.position.y -= hb.min.y; this.house.updateMatrixWorld(true); } } this.houseCols = this.collect(this.house, 0.3);
     for (const [x, z, c, i] of [[-170, 530, 0xffd9a0, 1.0], [-250, 380, 0xffe0b0, 1.0], [-170, 190, 0xffe8c8, 1.1], [40, 190, 0xfff0d8, 1.0], [40, 400, 0xddeeff, 0.7]]) {
       const l = new THREE.PointLight(c, i, 9, 1.6); l.position.copy(this.H(x, 115, z)); l.userData.base = i; this.house.parent.add(l); this.lights.push(l); l.userData.house = true; }
   }

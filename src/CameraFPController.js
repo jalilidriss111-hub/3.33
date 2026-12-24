@@ -1,6 +1,6 @@
 import * as THREE from 'three';
 import { EYE_OFFSET } from './config.js';
-const UP = new THREE.Vector3(0, 1, 0), R = 0.26, G = 12, SPEED = 2.5, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const UP = new THREE.Vector3(0, 1, 0), R = 0.20, G = 12, SPEED = 2.5, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // First-person controller: camera sits at player.glb's head-joint socket (head mesh culled by bone weights), capsule-style ray collision.
 export class CameraFPController {
   constructor(camera, settings) {
