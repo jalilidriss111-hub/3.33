@@ -3,7 +3,7 @@ export const VERSION = 'v1.4.0';
 export const PATH = 'assets/';
 
 // World scales (house model is authored in ~cm, city is a 17-unit diorama, car in cm)
-export const S = { house: 0.0195, city: 18, car: 0.01 };
+export const S = { house: 0.022, city: 18, car: 0.01 };
 
 export const MODELS = {
   house: 'models/house_interior.glb', city: 'models/neighborhood.glb', car: 'models/car.glb',
