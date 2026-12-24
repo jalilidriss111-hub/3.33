@@ -9,8 +9,7 @@
   "dependencies": {
     "@capacitor/android": "8.7.1",
     "@capacitor/core": "8.7.1",
-    "serve": "^14.2.4",
-    "@capacitor/filesystem": "^8.1.2"
+    "serve": "^14.2.4"
   },
   "devDependencies": {
     "@capacitor/cli": "8.7.1"

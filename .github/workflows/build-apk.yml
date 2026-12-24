@@ -37,6 +37,9 @@ jobs:
       - name: Install npm dependencies
         run: npm ci
 
+      - name: Add file-storage plugin (progress saved to a data file)
+        run: npm install @capacitor/filesystem@^8.1.2
+
       - name: Vendor Three.js for offline app use
         run: bash tools/vendor-three.sh
 
@@ -48,6 +51,9 @@ jobs:
 
       - name: Sync Capacitor assets
         run: npx cap sync android
+
+      - name: Apply branding (name, icon, landscape)
+        run: bash tools/android-brand.sh
 
       - name: Build debug APK
         run: cd android && ./gradlew assembleDebug

@@ -16,7 +16,7 @@ export class AudioUnlockManager {
     const d = AUDIO[name]; if (!d || this.buf.has(name)) return;
     try { const r = await fetch(PATH + d.url); if (!r.ok) throw 0; const ab = await r.arrayBuffer();
       this.buf.set(name, await new Promise((res, rej) => this.ctx.decodeAudioData(ab, res, rej)));
-    } catch (e) { if (d.alias) { await this.load(d.alias); this.buf.set(name, this.buf.get(d.alias)); } else if (d.fb) this.buf.set(name, this.proc(d.fb)); else console.warn('audio missing', name); }
+    } catch (e) { if (d.alias) { await this.load(d.alias); this.buf.set(name, this.buf.get(d.alias)); } else if (d.fb) this.buf.set(name, this.proc(d.fb)); else { console.warn('[ASSET MISSING] audio: ' + name + ' -> ' + d.url); (window.__missing = window.__missing || []).push(d.url); } }
   }
   loadAll() { return Promise.all(Object.keys(AUDIO).map((n) => this.load(n))); }
   proc(kind) {

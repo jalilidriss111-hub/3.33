@@ -1,7 +1,18 @@
-# تغليف APK / IPA
-1. `npm install` (يثبّت @capacitor/filesystem — لحفظ التقدم في ملف) ثم `npm run build` ثم `npx cap add android` / `npx cap sync`.
-2. التقدّم والإعدادات يُحفظان تلقائياً في الملف `n0333_data.json` داخل مجلد بيانات التطبيق (Directory.Data) + نسخة في localStorage. نسخة الويب تبقى تعمل بـ localStorage فقط.
-3. الصلاحيات: Directory.Data لا تحتاج صلاحية. زر «طلب صلاحية التخزين» في الإعدادات ← التخزين يستدعي Filesystem.requestPermissions. في AndroidManifest.xml أضف فقط ما تحتاجه:
-   `<uses-permission android:name="android.permission.WAKE_LOCK"/>` (اختياري) و`android:screenOrientation="sensorLandscape"` على MainActivity.
-4. OBB: متجر Google Play لم يعد يقبل OBB للتطبيقات الجديدة (يطلب AAB). للملفات الكبيرة استعمل Play Asset Delivery (asset pack من نوع install-time أو on-demand) بوضع assets/models وassets/audio في وحدة asset pack. أما APK للتوزيع المباشر فاتركها داخل www كما هي.
-5. بعد كل تعديل: `npm run build && npx cap sync`.
+# تجهيز اللعبة لـ Android Studio (APK)
+اسم اللعبة: 3:33 — الأيقونة: صورة الغلاف (resources/icon.png) — الاتجاه أفقي وملء الشاشة.
+
+## الطريقة الأسرع (على جهازك: Node 20+ و Android Studio)
+```
+git clone https://github.com/jalilidriss111-hub/3.33 && cd 3.33
+bash tools/android-prepare.sh      # npm + three محلي + build + cap add/sync + الاسم والأيقونة
+```
+ثم افتح مجلد `android/` في Android Studio ← Build ▸ Build APK(s). الملف يظهر في android/app/build/outputs/apk/debug/.
+
+## بدون جهازك
+GitHub Actions يبني APK تلقائياً عند كل push (تبويب Actions ← Build Android debug APK ← Artifacts).
+
+## ملاحظات
+- التقدم والإعدادات: localStorage + ملف n0333_data.json عبر @capacitor/filesystem (يُثبَّت تلقائياً في السكربت وفي الـ CI).
+- APK للنشر على Google Play: يلزم AAB وتوقيع (Build ▸ Generate Signed Bundle). ملفات OBB غير مدعومة للتطبيقات الجديدة؛ استعمل Play Asset Delivery للأصول الكبيرة.
+- iOS (IPA): يحتاج Mac وXcode: `npx cap add ios` ثم `npx cap sync ios` وفتح ios/App في Xcode (الأيقونة من resources/icon.png).
+- أصول ناقصة تُسجَّل في الكونسول بوسم [ASSET MISSING] — القائمة في docs/MISSING_FILES.md.

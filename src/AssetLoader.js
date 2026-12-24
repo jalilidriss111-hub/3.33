@@ -7,7 +7,7 @@ import { MODELS, PATH } from './config.js';
 export class AssetLoader {
   constructor() { this.loader = new GLTFLoader(); this.loader.setMeshoptDecoder(MeshoptDecoder); this.cache = new Map(); }
   model(name) {
-    if (!this.cache.has(name)) this.cache.set(name, this.loader.loadAsync(PATH + MODELS[name]).then(async (g) => { await fixMats(g); return g; }).catch((e) => { console.warn('GLB failed', name, e); return null; }));
+    if (!this.cache.has(name)) this.cache.set(name, this.loader.loadAsync(PATH + MODELS[name]).then(async (g) => { await fixMats(g); return g; }).catch((e) => { console.error('[ASSET MISSING] model: ' + name + ' -> ' + MODELS[name], e); (window.__missing = window.__missing || []).push(MODELS[name]); return null; }));
     return this.cache.get(name);
   }
   async preload(names, cb) { let n = 0; await Promise.all(names.map((k) => this.model(k).then(() => cb && cb(++n / names.length)))); }
