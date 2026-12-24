@@ -1,0 +1,109 @@
+name: Build iOS Unsigned IPA
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-ios:
+    name: Build unsigned iOS app
+    runs-on: macos-latest
+    timeout-minutes: 45
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install JavaScript dependencies
+        run: npm ci
+
+      # The project uses Three.js through an import map. Bundle it locally so
+      # the iOS WebView does not depend on jsDelivr at runtime.
+      - name: Vendor Three.js locally
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p lib
+          npm pack three@0.160.0 --silent
+          tar -xzf three-0.160.0.tgz -C lib
+          rm three-0.160.0.tgz
+          python3 - <<'PY'
+          from pathlib import Path
+          p = Path("index.html")
+          html = p.read_text()
+          html = html.replace(
+              "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+              "./lib/package/build/three.module.js"
+          )
+          html = html.replace(
+              "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/",
+              "./lib/package/examples/jsm/"
+          )
+          p.write_text(html)
+          PY
+
+      - name: Build web assets
+        run: npm run build
+
+      - name: Install Capacitor iOS platform
+        run: npm install --no-save --package-lock=false @capacitor/ios@8.7.1
+
+      - name: Generate iOS project
+        run: npx cap add ios
+
+      - name: Sync Capacitor iOS project
+        run: npx cap sync ios
+
+      - name: Install CocoaPods dependencies
+        shell: bash
+        run: |
+          set -euo pipefail
+          if ! command -v pod >/dev/null 2>&1; then
+            brew install cocoapods
+          fi
+          pod install --project-directory=ios/App
+
+      - name: Build unsigned iOS app
+        shell: bash
+        run: |
+          set -euo pipefail
+          xcodebuild \
+            -workspace ios/App/App.xcworkspace \
+            -scheme App \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            -derivedDataPath build/ios \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            build
+
+      - name: Package unsigned IPA
+        shell: bash
+        run: |
+          set -euo pipefail
+          APP_PATH="build/ios/Build/Products/Release-iphoneos/App.app"
+          test -d "$APP_PATH"
+          rm -rf Payload app-unsigned.ipa
+          mkdir Payload
+          cp -R "$APP_PATH" Payload/
+          /usr/bin/ditto -c -k --sequesterRsrc --keepParent Payload app-unsigned.ipa
+          test -s app-unsigned.ipa
+
+      - name: Upload unsigned IPA
+        uses: actions/upload-artifact@v4
+        with:
+          name: app-unsigned-ipa
+          path: app-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
