@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import { EYE_OFFSET } from './config.js';
+import { IS_DESKTOP } from './Settings.js';
 const UP = new THREE.Vector3(0, 1, 0), R = 0.26, G = 12, SPEED = 2.5, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // First-person controller: camera sits at player.glb's head-joint socket (head mesh culled by bone weights), capsule-style ray collision.
 export class CameraFPController {
@@ -7,7 +8,8 @@ export class CameraFPController {
     this.cam = camera; this.s = settings; this.root = new THREE.Group(); this.pivot = new THREE.Object3D(); this.root.add(this.pivot); this.pivot.add(camera);
     this.pos = this.root.position; this.yaw = 0; this.pitch = 0; this.vy = 0; this.grounded = true; this.lastGround = 0; this.vel = new THREE.Vector3();
     this.bobT = 0; this.moveAmt = 0; this.smooth = 0; this.eyeDrop = 0; this.shakeT = 0; this.moving = false; this.mixer = null; this.onJump = null;
-    this.pivot.position.set(0, 1.65, 0); this.o = new THREE.Vector3(); this.d = new THREE.Vector3();
+    this.pivot.position.set(0, IS_DESKTOP ? 1.78 : 1.65, 0); // desktop eye height slightly higher; phones unchanged
+     this.o = new THREE.Vector3(); this.d = new THREE.Vector3();
   }
   loadBody(gltf) {
     if (!gltf) return; if (this.body) this.root.remove(this.body); const body = gltf.scene; body.rotation.y = Math.PI; this.root.add(body); this.root.updateMatrixWorld(true); this.body = body;
@@ -29,8 +31,8 @@ export class CameraFPController {
   shake(s) { this.shakeT = s; }
   update(dt, input, world, locked) {
     const l = input.consumeLook(), sens = 0.0022 * this.s.v.sens;
-    if (!locked) { this.yaw -= l.x * sens; this.pitch = clamp(this.pitch - l.y * sens, -1.45, 1.45); }
-    const mv = locked ? { x: 0, y: 0 } : input.getMove(), sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
+    const iv = this.s.v, sx = iv.invX ? -1 : 1, sy_ = iv.invY ? -1 : 1; if (!locked) { this.yaw -= l.x * sens * sx; this.pitch = clamp(this.pitch - l.y * sens * sy_, -1.45, 1.45); }
+    const mv0 = locked ? { x: 0, y: 0 } : input.getMove(), mv = this.s.v.invMove ? { x: mv0.x, y: -mv0.y } : mv0, sy = Math.sin(this.yaw), cy = Math.cos(this.yaw);
     const wx = mv.x * cy - mv.y * sy, wz = -mv.x * sy - mv.y * cy, k = 1 - Math.exp(-10 * dt);
     const sm = SPEED * (this.speedMul ?? 1); this.vel.x += (wx * sm - this.vel.x) * k; this.vel.z += (wz * sm - this.vel.z) * k;
     const sp = Math.hypot(this.vel.x, this.vel.z); this.moveAmt += ((sp > 0.3 ? 1 : 0) - this.moveAmt) * Math.min(1, dt * 8);
