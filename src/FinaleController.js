@@ -130,61 +130,35 @@ export function registerFinale(g) {
     await W(1.5); await flash(1, 0.8); await fx.fade(1, 0.01); await flash(0, 0.01); heli && heli.stop(0.5); heli = null; sir && sir.stop(0.4); sir = null; close(); hud.hidden = true; g.p4 && g.p4.cleanupForFinale && g.p4.cleanupForFinale(); $('#loading').classList.add('on'); fx.showCard(FT.title, ''); fsm.go('f_house'); });
 
   // ================= +10 HOURS: house TV (house_interior.glb slot, news video overlay, song ramp, siren stays)
-  async function houseModel(X) {
-    const r = await cloneGLB('models/house_interior.glb'); if (!r) return null;
-    // Use the same transform as the playable house, then locate the actual couch meshes
-    // instead of using A.sofa (that anchor is for item placement, not the seat).
-    r.scene.scale.setScalar(S.house); r.scene.position.set(X, 0, 0); r.scene.visible = true;
-    r.scene.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; for (const m of [].concat(o.material || [])) if (m) { m.side = THREE.DoubleSide; m.needsUpdate = true; } } });
-    FG.add(r.scene); r.scene.updateMatrixWorld(true);
-    const tv = new V(X + A.tvScreen.x * S.house, A.tvScreen.y * S.house, A.tvScreen.z * S.house);
-    const couches = [];
-    r.scene.traverse((o) => {
-      if (!o.isObject3D || !/^couch(?:\.\d+)?$/i.test(o.name || '')) return;
-      const b = new THREE.Box3().setFromObject(o); if (b.isEmpty()) return;
-      const center = b.getCenter(new V()), size = b.getSize(new V());
-      couches.push({ center, size, box: b });
-    });
-    const side = couches.filter((c) => c.center.z < tv.z);
-    const pool = side.length ? side : couches;
-    pool.sort((a, b) => a.center.distanceToSquared(tv) - b.center.distanceToSquared(tv));
-    const c = pool[0];
-    const sofa = c ? new V(c.center.x, c.box.min.y + Math.min(0.48, c.size.y * 0.52), c.center.z) : new V(X + A.sofa.x * S.house, 0.45, A.sofa.z * S.house);
-    return { tv, sofa };
-  }
-  async function seatedPlayer(sx, sy, sz, yaw) {
-    const r = await cloneGLB('models/player.glb'); if (!r) return null;
-    const avatar = normalise(r.scene, 1.7, true); avatar.position.set(sx, sy, sz); avatar.rotation.y = yaw; FG.add(avatar);
-    const sit = (r.anims || []).find((a) => /sit/i.test(a.name));
-    if (sit) { const mixer = new THREE.AnimationMixer(r.scene); const action = mixer.clipAction(sit); action.setLoop(THREE.LoopRepeat); action.play(); tk.push((dt) => mixer.update(dt)); }
-    return avatar;
-  }
-  function newsVideo(tx, ty, tz) {
-    return new Promise((res) => {
-      const v = document.createElement('video'); v.src = 'assets/video/news_broadcast.mp4';
-      v.setAttribute('playsinline', ''); v.playsInline = true; v.muted = true; v.loop = false;
-      const tex = new THREE.VideoTexture(v); tex.colorSpace = THREE.SRGBColorSpace;
-      const mat = new THREE.MeshBasicMaterial({ map: tex, toneMapped: false, side: THREE.DoubleSide });
-      const screen = new THREE.Mesh(new THREE.PlaneGeometry(A.tvScreen.w * S.house, A.tvScreen.h * S.house), mat);
-      screen.position.set(tx, ty, tz - 0.012); screen.rotation.y = Math.PI; FG.add(screen);
-      let done = false; const fin = (ok) => { if (done) return; done = true; screen.parent && screen.parent.remove(screen); tex.dispose(); mat.dispose(); v.removeAttribute('src'); v.load(); res(ok); };
-      v.onended = () => fin(true); v.onerror = () => fin(false);
-      v.play().catch(() => fin(false));
-    });
-  }
-  safe('f_house', async () => { const X = 2000; g.save({ k: 'f', s: 'f_house' }); audio.stopAll && audio.stopAll(); open(0x050507, 0.04, 0.5); hud.hidden = true; fx.set(1); $('#loading').classList.add('on'); fx.showCard(FT.title, ''); await W(2.5);
-    const hm = await houseModel(X); $('#loading').classList.remove('on'); fx.hideCard(); let tx = X, ty = 0.936, tz = 5.144;
-    if (!hm) { box(7, 0.2, 6, 0x5a4a3a, X, -0.1, 0, true); box(7, 0.2, 6, 0x777777, X, 3, 0); box(7, 3, 0.2, 0x8a8478, X, 1.5, -3, true); box(7, 3, 0.2, 0x8a8478, X, 1.5, 3, true); box(0.2, 3, 6, 0x8a8478, X - 3.5, 1.5, 0, true); box(0.2, 3, 6, 0x8a8478, X + 3.5, 1.5, 0, true); box(2.4, 0.7, 1, 0x3a4a6a, X, 0.35, 1.8); box(2.4, 0.6, 0.25, 0x3a4a6a, X, 0.9, 2.2); box(1.6, 0.5, 0.8, 0x2b2118, X, 0.25, -2.4); box(1.2, 0.7, 0.1, 0x66aaff, X, 0.95, -2.5, false, 0x3366aa); }
-    else if (hm.tv) { tx = hm.tv.x; ty = hm.tv.y; tz = hm.tv.z; }
-    const tl = new THREE.PointLight(0x6699ff, 6, 8); tl.position.set(tx, 1.1, tz + 0.7); FG.add(tl); const lm = new THREE.PointLight(0xffd9a0, 5, 10); lm.position.set(tx + 2, 2.5, tz + 3); FG.add(lm); let t = 0; tk.push((dt) => { t += dt; tl.intensity = 5 + Math.sin(t * 7) * 1.5; });
-    // Seat the character on the nearest real couch mesh and aim both character and camera at the TV.
-    const sofa = hm && hm.sofa ? hm.sofa : new V(X + A.sofa.x * S.house, 0.45, A.sofa.z * S.house);
-    const dx = tx - sofa.x, dz = tz - sofa.z, dist = Math.max(0.1, Math.hypot(dx, dz));
-    const dirX = dx / dist, dirZ = dz / dist, yaw = Math.atan2(dirX, dirZ);
-    await seatedPlayer(sofa.x, sofa.y, sofa.z, yaw);
-    // Camera stays behind the seated character, on the TV's viewing side.
-    player.spawn(sofa.x - dirX * 2.35, 0, sofa.z - dirZ * 2.35, yaw, -0.08); player.eyeDrop = 0.15; g.locked = true; g.input.setEnabled(false); world.bounds = { min: new V(X - 12, -5, -2), max: new V(X + 12, 10, 12) }; await fx.fade(0, 1.5);
-    const videoDone = newsVideo(tx, ty, tz); await say('final_news_24', FT.v50, 12, true); await videoDone;
+  // Procedural small flat: living room + big balcony, primitive furniture, models/tv.glb in front of the sofa, news as text overlay.
+  async function tvModel(X, z) {
+    const r = await cloneGLB('models/tv.glb'); const grp = new THREE.Group(); let screen = null;
+    if (r) { const b = new THREE.Box3().setFromObject(r.scene), sz = b.getSize(new V()), ctr = b.getCenter(new V()), k = 1.5 / (sz.x || 1); r.scene.scale.setScalar(k); r.scene.position.set(-ctr.x * k, -b.min.y * k, -ctr.z * k); grp.add(r.scene);
+      r.scene.updateMatrixWorld(true); let front = 1; r.scene.traverse((o) => { if (o.isMesh) { o.frustumCulled = false; if (/screen/i.test((o.material && o.material.name) || o.name)) { screen = o; const sb = new THREE.Box3().setFromObject(o).getCenter(new V()); const wb = new THREE.Box3().setFromObject(r.scene).getCenter(new V()); front = sb.z >= wb.z ? 1 : -1; } } });
+      grp.rotation.y = front > 0 ? 0 : Math.PI; // front faces +z (the sofa)
+      if (screen) screen.material = new THREE.MeshBasicMaterial({ color: 0x6f9cff, toneMapped: false }); }
+    else { const m = box(1.5, 0.9, 0.1, 0x111111, 0, 0.45, 0); grp.add(m); }
+    grp.position.set(X, 0.62, z); FG.add(grp); return { grp, screen }; }
+  safe('f_house', async () => { const X = 2000; g.save({ k: 'f', s: 'f_house' }); audio.stopAll && audio.stopAll(); open(0x050507, 0.04, 0.5); hud.hidden = true; fx.set(1); $('#loading').classList.add('on'); fx.showCard(FT.title, ''); await W(1.5);
+    world.amb.intensity = 0.9; world.moon.intensity = 0.7;
+    // shell: floor, ceiling, walls (balcony opening in the +x wall), collision-free (player is seated)
+    box(8, 0.2, 7, 0x6b5238, X, -0.1, 0); box(8, 0.2, 7, 0xb9b2a4, X, 3, 0); box(8, 3, 0.2, 0xa89f8c, X, 1.5, -3.5); box(8, 3, 0.2, 0xa89f8c, X, 1.5, 3.5); box(0.2, 3, 7, 0xa89f8c, X - 4, 1.5, 0);
+    box(0.2, 3, 1.2, 0xa89f8c, X + 4, 1.5, -2.9); box(0.2, 3, 1.2, 0xa89f8c, X + 4, 1.5, 2.9); box(0.2, 0.5, 4.6, 0xa89f8c, X + 4, 2.75, 0); // wall pieces around the wide glass door
+    // balcony (big): floor, rail, posts, dark city skyline with lit windows
+    box(4.5, 0.2, 7, 0x4a4a4e, X + 6.25, -0.1, 0); box(4.5, 0.06, 0.08, 0x222226, X + 6.25, 1.05, -3.45, false); box(0.08, 0.06, 7, 0x222226, X + 8.5, 1.05, 0); box(4.5, 0.06, 0.08, 0x222226, X + 6.25, 1.05, 3.45);
+    for (let i = -3; i <= 3; i++) box(0.05, 1, 0.05, 0x222226, X + 8.5, 0.5, i * 1.15); box(0.05, 1.1, 0.05, 0x222226, X + 6.25, 0.55, 3.45);
+    for (let i = 0; i < 14; i++) { const h = 8 + ((i * 37) % 17), z = -26 + i * 4, w = 3 + (i % 3); box(w, h, 3, 0x0c0e14, X + 24 + (i % 4) * 4, h / 2 - 2, z); for (let k = 0; k < 6; k++) if ((i + k) % 3) box(0.5, 0.6, 0.05, 0xffd890, X + 22.4 + (i % 4) * 4, 1 + k * 1.2, z + ((k * 7) % 5) - 2, false, 0xffc060); }
+    // furniture (primitive): sofa, rug, coffee table, TV stand, lamp, plant, shelf
+    box(3.4, 0.01, 2.4, 0x5a2a2a, X, 0.01, 0.4); box(2.4, 0.45, 0.95, 0x3a4a6a, X, 0.28, 1.9); box(2.4, 0.55, 0.25, 0x3a4a6a, X, 0.72, 2.3); box(0.22, 0.65, 0.95, 0x34425e, X - 1.3, 0.35, 1.9); box(0.22, 0.65, 0.95, 0x34425e, X + 1.3, 0.35, 1.9);
+    box(1.2, 0.04, 0.6, 0x2b2118, X, 0.42, 0.3); for (const dx of [-0.5, 0.5]) for (const dz of [-0.2, 0.2]) box(0.05, 0.4, 0.05, 0x2b2118, X + dx, 0.2, 0.3 + dz);
+    box(1.9, 0.6, 0.6, 0x2b2118, X, 0.3, -2.6); box(0.3, 1.4, 0.3, 0x333333, X - 3.4, 0.7, -2.9); box(0.34, 0.3, 0.34, 0xffe2a8, X - 3.4, 1.5, -2.9, false, 0xffc878); box(0.4, 0.4, 0.4, 0x5a3a22, X + 3.3, 0.2, -2.9); box(0.5, 0.7, 0.5, 0x1f5a2a, X + 3.3, 0.7, -2.9); box(0.35, 1.7, 1.4, 0x3a2a1c, X - 3.7, 0.85, 1.2);
+    await tvModel(X, -2.6);
+    const tl = new THREE.PointLight(0x6699ff, 5, 7); tl.position.set(X, 1.1, -1.8); FG.add(tl); const lm = new THREE.PointLight(0xffd9a0, 3.5, 9); lm.position.set(X - 3.4, 1.8, -2.6); FG.add(lm); const mn = new THREE.PointLight(0x8aa8ff, 2, 14); mn.position.set(X + 6, 3, 0); FG.add(mn); let t = 0; tk.push((dt) => { t += dt; tl.intensity = 5 + Math.sin(t * 7) * 1.3; });
+    $('#loading').classList.remove('on'); fx.hideCard();
+    // sit-down animation: stand behind the sofa, walk in, lower the eye height onto the seat, face the TV (yaw 0 looks at -z)
+    world.bounds = { min: new V(X - 3.6, -5, -3), max: new V(X + 3.6, 10, 3.2) }; player.spawn(X, 0, 3.0, 0, -0.04); g.locked = true; g.input.setEnabled(false); await fx.fade(0, 1.2);
+    await fsm.anim(1.8, (p) => { player.pos.z = 3.0 - 1.15 * p; }); await fsm.anim(1.4, (p) => { const e = p * p * (3 - 2 * p); player.eyeDrop = 0.72 * e; player.pos.z = 1.85 - 0.0 * e; player.pitch = -0.04 + 0.04 * e; });
+    player.eyeDrop = 0.72; await W(0.6); await say('final_news_24', FT.v50, 12, true);
     await W(1.5); await say('vf51', FT.v51, 3); song = audio.play('p4_happy_song', { channel: 'ambient', vol: 0.02, loop: true }); let sv = 0.02; tk.push((dt) => { sv = Math.min(0.9, sv + dt * 0.035); gain(song, sv); });
     audio.play('p4_warm_laugh', { channel: 'sfx', vol: 0.9 }); await W(4); await fx.fade(1, 2.5); await say('vf52', FT.v52, 3); await say('vf53', FT.v53, 3); await W(1); g.clearSave(); credits(); });
 
