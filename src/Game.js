@@ -59,7 +59,7 @@ export class Game {
     const cap = Settings.v.fps, now = performance.now(); if (cap > 0) { if (now - (this._lt || 0) < 1000 / cap - 2) return; } this._lt = now; this._fc = (this._fc || 0) + 1; if (now - (this._f0 || 0) > 1000) { if (Settings.v.showFps) { const e = $('#fps'); e && (e.textContent = this._fc + ' FPS'); } this._fc = 0; this._f0 = now; }
     const dt = Math.min(this.clock.getDelta(), 0.05);
     { const f = this.scene.fog, vd = Settings.v.viewDist || 1; if (f && f.density !== undefined) { if (f._s !== f.density) f._b = f.density; f.density = f._b / vd; f._s = f.density; } if (Settings.v.shadows) { this._sh = (this._sh || 0) - dt; if (this._sh <= 0 || this._shDirty) { this._sh = 2.5; this.shadowSync(); } const m = this.world.moon, p = this.player.pos; m.target.position.set(p.x, 0, p.z); m.position.set(p.x - 20, 40, p.z + 10); } else if (this._shDirty) this.shadowSync(); } this._gt += dt; if (this._gt > 0.08 && !this.paused) { this._gt = 0; this._gr(); }
-    if (!this.paused) {
+    if (!this.paused) { this.flashTick(dt);
       this.fsm.update(dt); this.ui.update(dt); this.subs.update(dt);
       if (this.playing) {
         if (!this.frozen) this.player.update(dt, this.input, this.world, this.locked); const tg = this.interact.update(); this.ui.prompt(tg && tg.label(), this.input.device); document.body.classList.toggle('hot', !!tg);
@@ -72,6 +72,10 @@ export class Game {
     if (this.sceneOn) this.renderer.render(this.scene, this.camera);
   }
   setPlaying(v) { this.playing = v; this.sceneOn = v; this.input.setEnabled(v && !this.paused); this.ui.show(v); if (!v) { this.ui.prompt(null); this.audio.footsteps(false); } }
+  swapBattery() { const i = this.inv.slots.indexOf('battery'); if (i < 0) { this.ui.toast('batt_none'); return false; } this.inv.slots[i] = null; this.charge = 1; this.ui.toast('batt_changed'); if (this.inv.equipped === 'flashlight' && !this.inv.flashOn) { this.inv.flashOn = true; } this.inv.sel = -1; this.inv.render(); this.inv.onChange && this.inv.onChange(); return true; }
+  // unified flashlight: same light + battery drain in every stage (set every frame so stage code cannot leave it off/dim)
+  flashTick(dt) { const inv = this.inv, on = inv.flashOn && inv.equipped === 'flashlight'; if (this.charge === undefined) this.charge = 1; if (on) { this.charge -= dt / 240; if (this.charge <= 0) { this.charge = 0; inv.flashOn = false; this.ui.toast(inv.has('battery') ? 'batt_dead' : 'batt_none'); inv.render(); } }
+    const k = on ? Math.min(1, this.charge * 6) * (this.charge < 0.1 && Math.random() < 0.25 ? 0.25 : 1) : 0; this.flash.visible = true; this.torch.visible = true; this.flash.castShadow = false; this.flash.intensity = 45 * k; this.flash.distance = 45; this.torch.intensity = 4 * k; this.torch.distance = 16; if (this.flash.parent !== this.camera) this.camera.add(this.flash, this.flash.target); if (this.torch.parent !== this.camera) this.camera.add(this.torch); }
   updateFlash() { this.flash.intensity = this.inv.flashOn ? 30 : 0; this.torch.intensity = this.inv.flashOn ? 4 : 0; }
   async ensureTV() {}
   // Audio-timed VO + subtitle; resolves when the line is done.
@@ -107,6 +111,6 @@ export class Game {
   }
   toMenu(first) { this.paused = false; this.pauseMenu.show(null); this.audio.resume(); this.clearRun(); this.setPlaying(false); this.pauseMenu.ctx = 'menu'; this.input.unlock(); this.menu.show(true); this.fsm.go('menu'); if (this.audio.unlocked) this.audio.playMenuMusic(); }
   restart() { this.paused = false; this.pauseMenu.show(null); this.audio.resume(); this.clearRun(); this.startGame(true); }
-  startGame() { this.clearSave(); this.menu.show(false); this.audio.stopMenuMusic(1);
+  startGame() { this.charge = 1; this.clearSave(); this.menu.show(false); this.audio.stopMenuMusic(1);
     this.fsm.go('cinema'); }
 }

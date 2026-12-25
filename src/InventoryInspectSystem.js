@@ -24,10 +24,11 @@ export class InventoryInspectSystem {
     for (const k in this.btns) this.btns[k].disabled = !id; this.btns.eq.textContent = id && id === this.equipped ? t('unequip') : t('equip');
   }
   equip() { const id = this.slots[this.sel]; if (!id) return;
-    if (id === 'flashlight') { this.equipped = this.equipped === id ? null : id; this.flashOn = this.equipped === id; this.g.updateFlash(); }
+    if (id === 'battery') { this.g.swapBattery(); }
+    else if (id === 'flashlight') { this.equipped = this.equipped === id ? null : id; this.flashOn = this.equipped === id; this.g.updateFlash(); }
     else if (id === 'phone') { this.g.ui.phoneHud(); } else this.g.ui.toast('not_now');
     this.render(); }
-  toggleFlash() { if (this.equipped !== 'flashlight') { this.g.ui.toast('no_light'); return; } this.flashOn = !this.flashOn; this.g.updateFlash(); this.g.ui.toast(this.flashOn ? 'light_on' : 'light_off'); }
+  toggleFlash() { if (this.equipped !== 'flashlight') { this.g.ui.toast('no_light'); return; } if (!this.flashOn && this.g.charge <= 0) { this.g.ui.toast(this.has('battery') ? 'batt_dead' : 'batt_none'); return; } this.flashOn = !this.flashOn; this.g.updateFlash(); this.g.ui.toast(this.flashOn ? 'light_on' : 'light_off'); }
   drop() { const id = this.slots[this.sel]; if (!id) return; this.slots[this.sel] = null; if (this.equipped === id) { this.equipped = null; this.flashOn = false; this.g.updateFlash(); } this.g.dropItem(id); this.sel = -1; this.render(); this.onChange && this.onChange(); this.g.closeInventory(); }
   async inspect() {
     const id = this.slots[this.sel]; if (!id) return; const r = this.rend(); this.isc = new THREE.Scene(); this.isc.add(new THREE.HemisphereLight(0xffffff, 0x333344, 1.6)); const d = new THREE.DirectionalLight(0xffe0c0, 2.5); d.position.set(2, 3, 4); this.isc.add(d);

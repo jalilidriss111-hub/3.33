@@ -18,9 +18,14 @@ export function registerFinale(g) {
   const wh = document.createElement('div'); wh.id = 'fw'; document.body.appendChild(wh);
   const obj = (t) => { const e = hud.querySelector('.o'); e.textContent = t || ''; e.style.display = t ? '' : 'none'; };
   const flash = (to, sec) => { const f = +wh.style.opacity || 0; return fsm.anim(sec, (p) => { wh.style.opacity = f + (to - f) * p; }); };
+  let newsTV = null; // canvas overlay drawn on the TV screen (final scene)
+  function makeNewsTV(X, z, screen) { const cv = document.createElement('canvas'); cv.width = 1024; cv.height = 576; const cx = cv.getContext('2d'), tex = new THREE.CanvasTexture(cv); let txt = null, t0 = 0;
+    const wrap = (t, w) => { const ws = t.split(' '), ls = []; let l = ''; for (const x of ws) { const n = l ? l + ' ' + x : x; if (cx.measureText(n).width > w && l) { ls.push(l); l = x; } else l = n; } l && ls.push(l); return ls; };
+    const draw = (dt) => { t0 += dt; cx.fillStyle = txt ? '#0b1a33' : '#0a0e16'; cx.fillRect(0, 0, 1024, 576); if (txt) { cx.fillStyle = '#b3261e'; cx.fillRect(0, 0, 1024, 90); cx.direction = 'rtl'; cx.textAlign = 'right'; cx.fillStyle = '#fff'; cx.font = 'bold 54px sans-serif'; cx.fillText(FT.news, 990, 64); cx.font = '40px sans-serif'; cx.fillStyle = '#f2f2f2'; const ls = wrap(txt, 940); ls.forEach((l, i) => cx.fillText(l, 990, 160 + i * 62)); cx.fillStyle = '#ffffff22'; for (let y = 0; y < 576; y += 4) cx.fillRect(0, y, 1024, 1); cx.fillStyle = '#ffffff0d'; cx.fillRect(0, (t0 * 120) % 576, 1024, 30); } else { for (let i = 0; i < 400; i++) { cx.fillStyle = 'rgba(255,255,255,' + Math.random() * 0.25 + ')'; cx.fillRect(Math.random() * 1024, Math.random() * 576, 6, 3); } } tex.needsUpdate = true; };
+    screen.updateWorldMatrix(true, false); const bb = new THREE.Box3().setFromObject(screen), sz = bb.getSize(new V()), c = bb.getCenter(new V()); const pl = new THREE.Mesh(new THREE.PlaneGeometry(sz.x * 0.94, sz.y * 0.94), new THREE.MeshBasicMaterial({ map: tex, toneMapped: false })); pl.position.set(c.x, c.y, bb.max.z + 0.012); FG.add(pl); draw(0); tk.push(draw); return { show: (t) => { txt = t; } }; }
   async function say(name, text, fb = 3, tv) { const h = name && audio.play(name, { channel: 'voice', vol: 1 }), d = Math.max(fb, h && h.duration ? h.duration : 0); let b = null; g.subs.clear();
-    if (tv) { b = document.createElement('div'); b.id = 'ftv'; b.innerHTML = '<b>' + FT.news + '</b>' + text; document.body.appendChild(b); } else g.subs.show(ar(text), d + 0.3);
-    await W(d + 0.3); b && b.remove(); h && h.stop && h.stop(0.1); g.subs.clear(); }
+    if (tv && newsTV) newsTV.show(text); else if (tv) { b = document.createElement('div'); b.id = 'ftv'; b.innerHTML = '<b>' + FT.news + '</b>' + text; document.body.appendChild(b); } else g.subs.show(ar(text), d + 0.3);
+    await W(d + 0.3); b && b.remove(); tv && newsTV && newsTV.show(null); h && h.stop && h.stop(0.1); g.subs.clear(); }
   // ---- scene helpers
   function open(bgc, fog, ambI) { fx.set(1); wh.style.opacity = 0; g.locked = true; g.setPlaying(true); g.frozen = false; ui.show(true); const h = $('#p4'); h && (h.hidden = true); const h3 = $('#p3'); h3 && (h3.hidden = true); world.show('p4'); g.interact.clear(); close(); FG = new THREE.Group(); world.scene.add(FG); cols = []; tk = []; world.cols = cols;
     const sc = world.scene; sc.background = new THREE.Color(bgc); sc.fog = new THREE.FogExp2(bgc, fog); world.amb.intensity = ambI; world.moon.intensity = 0.6; player.root.visible = false; g.camera.parent !== player.pivot && player.pivot.add(g.camera); player.speedMul = 1; hud.hidden = false; busy = false;
@@ -139,7 +144,7 @@ export function registerFinale(g) {
       if (screen) screen.material = new THREE.MeshBasicMaterial({ color: 0x6f9cff, toneMapped: false }); }
     else { const m = box(1.5, 0.9, 0.1, 0x111111, 0, 0.45, 0); grp.add(m); }
     grp.position.set(X, 0.62, z); FG.add(grp); return { grp, screen }; }
-  safe('f_house', async () => { const X = 2000; g.save({ k: 'f', s: 'f_house' }); audio.stopAll && audio.stopAll(); open(0x050507, 0.04, 0.5); hud.hidden = true; fx.set(1); $('#loading').classList.add('on'); fx.showCard(FT.title, ''); await W(1.5);
+  safe('f_house', async () => { const X = 2000; newsTV = null; g.save({ k: 'f', s: 'f_house' }); audio.stopAll && audio.stopAll(); open(0x050507, 0.04, 0.5); hud.hidden = true; fx.set(1); $('#loading').classList.add('on'); fx.showCard(FT.title, ''); await W(1.5);
     world.amb.intensity = 0.9; world.moon.intensity = 0.7;
     // shell: floor, ceiling, walls (balcony opening in the +x wall), collision-free (player is seated)
     box(8, 0.2, 7, 0x6b5238, X, -0.1, 0); box(8, 0.2, 7, 0xb9b2a4, X, 3, 0); box(8, 3, 0.2, 0xa89f8c, X, 1.5, -3.5); box(8, 3, 0.2, 0xa89f8c, X, 1.5, 3.5); box(0.2, 3, 7, 0xa89f8c, X - 4, 1.5, 0);
@@ -152,7 +157,7 @@ export function registerFinale(g) {
     box(3.4, 0.01, 2.4, 0x5a2a2a, X, 0.01, 0.4); box(2.4, 0.45, 0.95, 0x3a4a6a, X, 0.28, 1.9); box(2.4, 0.55, 0.25, 0x3a4a6a, X, 0.72, 2.3); box(0.22, 0.65, 0.95, 0x34425e, X - 1.3, 0.35, 1.9); box(0.22, 0.65, 0.95, 0x34425e, X + 1.3, 0.35, 1.9);
     box(1.2, 0.04, 0.6, 0x2b2118, X, 0.42, 0.3); for (const dx of [-0.5, 0.5]) for (const dz of [-0.2, 0.2]) box(0.05, 0.4, 0.05, 0x2b2118, X + dx, 0.2, 0.3 + dz);
     box(1.9, 0.6, 0.6, 0x2b2118, X, 0.3, -2.6); box(0.3, 1.4, 0.3, 0x333333, X - 3.4, 0.7, -2.9); box(0.34, 0.3, 0.34, 0xffe2a8, X - 3.4, 1.5, -2.9, false, 0xffc878); box(0.4, 0.4, 0.4, 0x5a3a22, X + 3.3, 0.2, -2.9); box(0.5, 0.7, 0.5, 0x1f5a2a, X + 3.3, 0.7, -2.9); box(0.35, 1.7, 1.4, 0x3a2a1c, X - 3.7, 0.85, 1.2);
-    await tvModel(X, -2.6);
+    { const tv = await tvModel(X, -2.6); if (tv.screen) { tv.grp.updateMatrixWorld(true); newsTV = makeNewsTV(X, -2.6, tv.screen); } }
     const tl = new THREE.PointLight(0x6699ff, 5, 7); tl.position.set(X, 1.1, -1.8); FG.add(tl); const lm = new THREE.PointLight(0xffd9a0, 3.5, 9); lm.position.set(X - 3.4, 1.8, -2.6); FG.add(lm); const mn = new THREE.PointLight(0x8aa8ff, 2, 14); mn.position.set(X + 6, 3, 0); FG.add(mn); let t = 0; tk.push((dt) => { t += dt; tl.intensity = 5 + Math.sin(t * 7) * 1.3; });
     $('#loading').classList.remove('on'); fx.hideCard();
     // sit-down animation: stand behind the sofa, walk in, lower the eye height onto the seat, face the TV (yaw 0 looks at -z)

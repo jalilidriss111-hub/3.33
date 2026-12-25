@@ -31,7 +31,7 @@ export function registerPart3(g) {
   const updBag = () => {}; const gunSync = () => { const on = g.inv.has('pistol'); if (on !== P.gunOn) { P.gunOn = on; $('#p3btns').classList.toggle('gun', on); $('#p3ammo').classList.toggle('off', !on); if (on) g.save({ k: 'p3', idx: P.idx, mag: weapon.mag, reserve: weapon.reserve, gun: true }); } };
   const bars = () => { $('#p3hp b').style.width = Math.max(0, P.hp) + '%'; $('#p3st b').style.width = Math.max(0, P.stam) + '%'; };
   const progress = () => { P.prog = P.t; P.hintLv = 0; };
-  items.onAmmo = (n) => { weapon.addAmmo(n); msg('+' + n); }; items.onHeal = (n) => { P.hp = Math.min(100, P.hp + n); bars(); msg(tx(T.healed)); }; items.onBatt = () => { P.charge = Math.min(1, P.charge + 0.5); msg(tx(T.batt)); };
+  items.onAmmo = (n) => { weapon.addAmmo(n); msg('+' + n); }; items.onHeal = (n) => { P.hp = Math.min(100, P.hp + n); bars(); msg(tx(T.healed)); }; items.onBatt = () => { if (g.inv.add('battery')) msg(tx(T.batt)); };
   items.onNote = (n) => showNote(items.noteText(n)); items.onGet = (sp) => { progress(); if (sp.kind === 'gun') msg(tx(T.gun), 3); }; items.onFull = () => msg(tx(T.full), 2.5);
   // ---------------- helpers
   const camPos = () => g.camera.getWorldPosition(new V()), camDir = () => g.camera.getWorldDirection(new V());
@@ -85,7 +85,7 @@ export function registerPart3(g) {
     if (P.fireQ) { P.fireQ = false; shoot(); } const rk = k.has('KeyR'); if ((P.reloadQ || (rk && !rPrev)) && !P.hidden && P.gunOn) { weapon.reload(); P.reloadQ = false; } rPrev = rk; weapon.show(!P.hidden && !P.endCut && P.gunOn);
     if (s.shells) for (const q of s.shells) { const b = q.b, ins = pl.x > b.x0 - 0.3 && pl.x < b.x1 + 0.3 && pl.z > b.z0 - 0.3 && pl.z < b.z1 + 0.3; q.h.visible = !ins; q.dp.visible = !ins; }
     // flashlight charge
-    if (g.inv.flashOn) { P.charge -= dt / 220; if (P.charge <= 0) { P.charge = 0; g.inv.flashOn = false; g.updateFlash(); } else { const fk = Math.min(1, P.charge * 5) * (P.charge < 0.12 && Math.random() < 0.25 ? 0.2 : 1); g.flash.intensity = 120 * fk; g.torch.intensity = 5 * fk; g.torch.distance = 20; g.flash.distance = 45; } }
+
     bars();
     // events: wall break, gate crossing, preload
     if (s.wb && !P.wallDone && pl.distanceTo(s.wb.pos) < 8 && Math.abs(pl.y - s.wb.pos.y) < 2) wallBreak(s);
@@ -147,7 +147,7 @@ export function registerPart3(g) {
   fsm.add('p3_arrive', async (sv) => {
     const { R } = g.p2; fx.set(1); C3.on = false; C3.done = false; for (const t of C3.trees) { world.scene.remove(t.o); disposeTree(t.o); } C3.trees = []; if (C3.tree) { world.scene.remove(C3.tree.o); C3.tree = null; }
     if (world.car) world.car.visible = false; if (R.gcar) R.gcar.visible = false; R.cam = false; if (g.camera.parent !== player.pivot) { g.camera.parent && g.camera.parent.remove(g.camera); player.pivot.add(g.camera); } g.camera.position.set(0, 0, 0); g.camera.rotation.set(0, 0, 0);
-    if (world.roadGroup) { world.roadGroup.visible = false; disposeTree(world.roadGroup); } world.freeIndoor && world.freeIndoor(); sectors.pend = {}; P.seed = (Date.now() % 100000) + 1; items.reset(P.seed); P.hp = 100; P.stam = 100; P.charge = 1; P.tired = false; P.dead = false; P.busy = true; P.t = 0;
+    if (world.roadGroup) { world.roadGroup.visible = false; disposeTree(world.roadGroup); } world.freeIndoor && world.freeIndoor(); sectors.pend = {}; P.seed = (Date.now() % 100000) + 1; items.reset(P.seed); P.hp = 100; P.stam = 100; P.tired = false; P.dead = false; P.busy = true; P.t = 0;
     g.renderer.setPixelRatio(IS_TOUCH ? 1 : g.dpr()); g.setPlaying(true); g.frozen = false; g.locked = true; g.input.setEnabled(false); ui.show(true); hud.hidden = false; fx.showCard(tx(T.title), tx(T.sub));
     $('#loading').classList.add('on'); await weapon.load(); weapon.mag = sv ? sv.mag : 12; weapon.reserve = sv ? sv.reserve : 12; weapon.sync(); await enter(sv ? Math.min(sv.idx | 0, SECTORS.length - 1) : 0, true); $('#loading').classList.remove('on'); g.inv.clear(); g.inv.add('flashlight'); if (sv && sv.gun) g.inv.add('pistol'); g.inv.equipped = 'flashlight'; g.inv.flashOn = true; g.updateFlash(); gunSync(); Object.assign(g.flash, { distance: 38, decay: 1, angle: 0.62, intensity: 70 }); if (!glow.parent) g.camera.add(glow);
     audio.startAmbient(); await W(3.2); fx.hideCard(); P.active = true; await fx.fade(0, 1.6); g.locked = false; g.input.setEnabled(true); g.input.lock(); P.busy = false; msg(tx(T.hint0), 4);
