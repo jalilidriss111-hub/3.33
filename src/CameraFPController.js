@@ -43,7 +43,7 @@ export class CameraFPController {
     this.root.rotation.y = this.yaw; this.pivot.rotation.x = this.pitch;
     this.bobT += dt * sp * 3.4; const bob = this.s.v.bob ? this.moveAmt : 0; this.shakeT = Math.max(0, this.shakeT - dt);
     const sh = this.shakeT * 0.04 * (Math.random() - 0.5);
-    this.cam.position.set(Math.cos(this.bobT) * 0.018 * bob + sh, Math.sin(this.bobT * 2) * 0.03 * bob + this.smooth - this.eyeDrop + sh, 0); this.cam.rotation.z = Math.sin(this.bobT) * 0.006 * bob;
+    this.cam.position.set(Math.cos(this.bobT) * 0.018 * bob + sh, Math.sin(this.bobT * 2) * 0.03 * bob + this.smooth - this.eyeDrop + sh, 0); this.cam.rotation.z = Math.sin(this.bobT) * 0.006 * bob; if (this.cam.parent === this.pivot) { this.cam.rotation.x = 0; this.cam.rotation.y = 0; this.cam.up.set(0, 1, 0); } if (this.root.scale.x !== 1) this.root.scale.set(1, 1, 1); if (this.pivot.scale.x !== 1) this.pivot.scale.set(1, 1, 1); // defensive: leftover car/cutscene camera state must never invert controls
   }
   slide(mx, mz, world) {
     let v = new THREE.Vector3(mx, 0, mz); const L = v.length(); if (L < 1e-6) return;

@@ -80,7 +80,7 @@ export function registerPart4(g) {
   }
   // ---- underground laboratory model (models/lab.glb), chunked in 6 m cells so culling + raycast stay cheap; world = model + (LX, 4.95, 0)
   async function loadLab() { const gl = await loadGLB('models/lab.glb'); if (!gl) return false; const sd = THREE.DoubleSide, gm = (c, o) => new THREE.MeshLambertMaterial({ color: c, transparent: true, opacity: o, depthWrite: false, side: sd });
-    const mt = { base_mat: new THREE.MeshLambertMaterial({ color: 0xb4bcc4, side: sd }), glass: gm(0x9fd6e8, 0.2), Material_44: gm(0x7fa6d8, 0.3) }, CS = 6;
+    const mt = { base_mat: new THREE.MeshLambertMaterial({ color: 0x7a838d, side: sd }), glass: gm(0x9fd6e8, 0.2), Material_44: gm(0x7fa6d8, 0.3) }, CS = 6;
     gl.scene.traverse((o) => { if (!o.isMesh || !o.geometry.index) return; const G = o.geometry, Pp = G.attributes.position, N = G.attributes.normal, ix = G.index.array, cells = new Map(), mat = mt[o.material.name] || mt.base_mat;
       for (let t = 0; t < ix.length; t += 3) { const a = ix[t], b = ix[t + 1], c = ix[t + 2], key = Math.floor((Pp.getX(a) + Pp.getX(b) + Pp.getX(c)) / 3 / CS) + ',' + Math.floor((Pp.getZ(a) + Pp.getZ(b) + Pp.getZ(c)) / 3 / CS) + ',' + Math.floor((Pp.getY(a) + Pp.getY(b) + Pp.getY(c)) / 9); let r = cells.get(key); if (!r) { r = []; cells.set(key, r); } r.push(a, b, c); }
       for (const r of cells.values()) { const n = r.length, pos = new Float32Array(n * 3), nor = new Float32Array(n * 3); for (let k = 0; k < n; k++) { const v = r[k]; pos[k * 3] = Pp.getX(v) + NAV.LX; pos[k * 3 + 1] = Pp.getY(v) + 4.95; pos[k * 3 + 2] = Pp.getZ(v); if (N) { nor[k * 3] = N.getX(v); nor[k * 3 + 1] = N.getY(v); nor[k * 3 + 2] = N.getZ(v); } }
@@ -121,10 +121,10 @@ export function registerPart4(g) {
   function tickGuards(dt) { if (!guards || P.stage !== 0) return; let seen = 0; const pe = eye();
     for (const a of guards.list) { if (a.dead || a.op) continue; const dx = player.pos.x - a.x, dz = player.pos.z - a.z, d = Math.hypot(dx, dz), fx_ = Math.sin(a.yaw), fz_ = Math.cos(a.yaw);
       const vis = d < (P.cr ? 8 : 13) && (dx * fx_ + dz * fz_) / (d || 1) > 0.62 && !P.hid && los(new V(a.x, 1.6, a.z), pe); if (vis) seen = Math.max(seen, 1 - d / 15 + 0.35);
-      if (a.ch) { const ax = Math.atan2(dx, dz); a.yaw = ax; if (d > 1.1) stepG(a, ax, 3.3 * dt); else if (!P.busy) { caught(); return; } if (vis) P.alarmT = 0; continue; }
+      if (a.ch) { const ax = Math.atan2(dx, dz); a.yaw = ax; if (d > 0.9) stepG(a, ax, 2.7 * dt); else if (!P.busy) { caught(); return; } if (vis) P.alarmT = 0; continue; }
       if (a.pause > 0) { a.pause -= dt; continue; } const t = a.r[a.w], tx_ = t[0] - a.x, tz_ = t[1] - a.z, td = Math.hypot(tx_, tz_); if (td < 0.4) { a.w = (a.w + 1) % a.r.length; a.pause = R(0.3, 1.6); continue; }
       const ty = Math.atan2(tx_, tz_); let dy = ((ty - a.yaw + 9.42) % 6.283) - 3.14159; a.yaw += Math.sign(dy) * Math.min(Math.abs(dy), 3 * dt); if (Math.abs(dy) < 0.6) { if (!stepG(a, a.yaw, a.sp * dt)) { a.stuck = (a.stuck || 0) + dt; if (a.stuck > 1) { a.stuck = 0; a.w = (a.w + 1) % a.r.length; } } else a.stuck = 0; } }
-    P.det = Math.max(0, Math.min(1, P.det + (seen ? seen * 0.9 * dt * 2 : -0.35 * dt))); const dt_ = q('.det'); dt_.classList.toggle('on', P.det > 0.02); dt_.firstChild.style.width = P.det * 100 + '%';
+    P.det = Math.max(0, Math.min(1, P.det + (seen ? seen * 0.9 * dt * 1.1 : -0.45 * dt))); const dt_ = q('.det'); dt_.classList.toggle('on', P.det > 0.02); dt_.firstChild.style.width = P.det * 100 + '%';
     if (P.det >= 1 && !P.alarm) alarm(); if (P.alarm) { P.alarmT += dt; if (!seen && P.alarmT > 9) calm(); else if (seen) P.alarmT = 0; } }
   function alarm() { P.alarm = true; P.alarmT = 0; q('.red').classList.add('on'); audio.alarmH = audio.play('lab_alarm', { channel: 'sfx', vol: 0.8, loop: true }); guards.list.forEach((a) => { if (!a.dead && !a.op) a.ch = true; }); msg({ ar: 'تم رصدك!', en: 'You were spotted!', fr: 'Vous avez été repéré !' }, 2.5); }
   function calm() { P.alarm = false; P.det = 0; q('.red').classList.remove('on'); audio.alarmH && audio.alarmH.stop(0.4); audio.alarmH = null; guards.list.forEach((a) => { a.ch = false; a.w = 0; }); }
@@ -219,7 +219,7 @@ export function registerPart4(g) {
       dg.position.set(0, 0, -47); L.add(dg); door.col = box(L, 0, 1.8, -47, 4, 3.6, 0.5, new THREE.MeshBasicMaterial({ visible: false })); }
     P.active = true; P.busy = false; P.hid = false; P.chase = false; P.tackle = false; P.dead = false; P.doorOpen = false; P.visitDone = false; P.visiting = false; P.film = 0; P.ev = 0; P.alarm = false; P.det = 0; P.has = {};
     if (door.col && !cols.includes(door.col)) { cols.push(door.col); door.col.visible = true; } if (door.mix) { door.mix.stopAllAction(); door.mix.uncacheRoot(door.mix.getRoot()); } else if (door.g) door.g.position.y = 0;
-    world.cols = cols; L.visible = true; const sc = world.scene; sc.background = new THREE.Color(0x0a0e16); sc.fog = new THREE.FogExp2(0x0a0e16, 0.016); world.amb.intensity = 2.4; world.moon.intensity = 0; g.flash.intensity = 0; g.inv.flashOn = false;
+    world.cols = cols; L.visible = true; const sc = world.scene; sc.background = new THREE.Color(0x0a0e16); sc.fog = new THREE.FogExp2(0x0a0e16, 0.016); world.amb.intensity = 1.15; world.moon.intensity = 0; g.flash.intensity = 0; g.inv.flashOn = false;
     const stg = sv && sv.idx ? sv.idx - 20 : 0; P.stage = stg <= 0 ? 0 : Math.min(stg - 1, 2); P.eavesDone = false; P.metro = false; P.crouch = false; P.sprint = false; hud.querySelectorAll('.cb,.sb2').forEach((b) => b.classList.remove('on'));
     if (P.stage === 0) { if (!labMeshes.length) { await loadLab(); makeLabProps(); } } else disposeLab(); if (sv && sv.k) initInv(P.stage >= 1); else ensureNames(); world.cols = cols;
     setup(); resetGuards(); drawGuards(); guards && (guards.grp.visible = P.stage === 0); P.rec = false; q('.rec').classList.remove('on');
